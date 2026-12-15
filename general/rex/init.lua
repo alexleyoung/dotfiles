@@ -4,7 +4,7 @@
 local p = "ctrl+space>"
 
 -- Tabs (herdr tabs)
-rex.bind(p .. "c", "client.tab.new")
+rex.bind(p .. "c", "tab_new_after")
 rex.bind(p .. ",", "client.tab.rename")
 rex.bind(p .. "p", "client.tab.previous")
 rex.bind(p .. "n", "client.tab.next")
@@ -91,7 +91,7 @@ rex.action{
   title = "Floating Shell",
   category = "Popups",
   run = function(ctx)
-    popup{ command = { "powershell.exe", "-NoLogo" }, cwd = focused_cwd(ctx) }
+    popup{ command = { "powershell.exe", "-NoLogo", "-NoExit", "-ExecutionPolicy", "RemoteSigned" }, cwd = focused_cwd(ctx) }
   end,
 }
 
@@ -174,7 +174,7 @@ rex.action{
 
     local created, create_err = rex.call("session.new_window", {
       session_id = ctx.session_id,
-      layout = rex.layout.block{ flavor = terminal },
+      layout = rex.layout.block{ flavor = terminal, options = { command = { "powershell.exe", "-NoLogo", "-NoExit", "-ExecutionPolicy", "RemoteSigned" } } },
       focus = true,
     })
     if created == nil then error(create_err, 0) end
