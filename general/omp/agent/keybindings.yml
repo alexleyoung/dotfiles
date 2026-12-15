@@ -1,0 +1,9 @@
+tui.select.up: [up, ctrl+p]
+tui.select.down: [down, ctrl+n]
+tui.input.newLine: [shift+enter, ctrl+j, alt+enter]
+app.message.followUp: [ctrl+enter, ctrl+q]
+app.thinking.cycle: []
+app.transcript.halfPageUp: ctrl+alt+u
+app.transcript.halfPageDown: ctrl+alt+d
+app.transcript.lineUp: ctrl+alt+y
+app.transcript.lineDown: ctrl+alt+e
