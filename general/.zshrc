@@ -57,5 +57,3 @@ export PATH=$PATH:$HOME/bin
 
 # opam
 # eval `opam config env`
-
-exec fish

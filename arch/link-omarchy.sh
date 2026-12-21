@@ -5,18 +5,39 @@ DOTFILES_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 HYPR_CONFIG_DIR="$HOME/.config/hypr"
 OMARCHY_HYPR_DIR="$DOTFILES_ROOT/arch/hypr/omarchy"
 OMASNAP_CONFIG_DIR="$DOTFILES_ROOT/arch/omasnap"
+NVIM_CONFIG_DIR="$DOTFILES_ROOT/general/nvim"
 
 link_file() {
   local source="$1"
   local target="$2"
+  local backup="${3:-}"
 
   if [[ -e "$target" && ! -L "$target" ]]; then
     if cmp -s "$source" "$target"; then
       rm "$target"
+    elif [[ -n "$backup" && ! -e "$backup" ]]; then
+      mv "$target" "$backup"
     else
       printf 'Refusing to replace different regular file: %s\n' "$target" >&2
       return 1
     fi
+  fi
+
+  ln -sfn "$source" "$target"
+  printf 'Linked %s -> %s\n' "$target" "$source"
+}
+
+link_directory() {
+  local source="$1"
+  local target="$2"
+  local backup="$3"
+
+  if [[ -e "$target" && ! -L "$target" ]]; then
+    if [[ -e "$backup" ]]; then
+      printf 'Refusing to replace directory; backup already exists: %s\n' "$backup" >&2
+      return 1
+    fi
+    mv "$target" "$backup"
   fi
 
   ln -sfn "$source" "$target"
@@ -30,6 +51,12 @@ done
 
 mkdir -p "$HOME/.config/omasnap"
 link_file "$OMASNAP_CONFIG_DIR/omasnap.conf" "$HOME/.config/omasnap/omasnap.conf"
+
+link_file "$DOTFILES_ROOT/general/.zshenv" "$HOME/.zshenv" "$HOME/.zshenv.pre-dotfiles"
+link_file "$DOTFILES_ROOT/general/.zshrc" "$HOME/.zshrc" "$HOME/.zshrc.pre-dotfiles"
+mkdir -p "$HOME/.config/tmux"
+link_file "$DOTFILES_ROOT/general/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf.pre-dotfiles"
+link_directory "$NVIM_CONFIG_DIR" "$HOME/.config/nvim" "$HOME/.config/nvim.pre-dotfiles"
 
 theme_name="$(omarchy theme current)"
 background_name="artemis-ii-moon-venus.jpg"
