@@ -2,6 +2,7 @@ import { execFile } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { rexBinaryName, platformRexCandidates } from "./rex-platform";
 
 export const DEFAULT_TIMEOUT_MS = 20000;
 
@@ -23,8 +24,8 @@ const clip = (value) => {
 export function defaultRexPath(env = process.env, home = os.homedir()) {
   if (env.REX_PATH) return env.REX_PATH;
   const candidates = [
-    env.REX_BIN_DIR ? path.join(env.REX_BIN_DIR, "rex") : undefined,
-    path.join(home, "Library", "Application Support", "com.superlogical.rex", "RexServer", "Versions", "Current", "Rex Server.app", "Contents", "MacOS", "rex"),
+    env.REX_BIN_DIR ? path.join(env.REX_BIN_DIR, rexBinaryName()) : undefined,
+    ...platformRexCandidates(env, home),
   ].filter(Boolean);
   return candidates.find((candidate) => path.isAbsolute(candidate) && fs.existsSync(candidate)) ?? "rex";
 }

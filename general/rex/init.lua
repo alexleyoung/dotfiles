@@ -1,3 +1,24 @@
+-- Rex loads this file on the server that owns the configuration.
+local source = debug.getinfo(1, "S").source
+local normalized_source = source:gsub("\\", "/")
+local config_dir = normalized_source:match("^@?(.+)/[^/]+$")
+  or ((os.getenv("XDG_CONFIG_HOME") or ((os.getenv("HOME") or ".") .. "/.config")) .. "/rex")
+local platform = {}
+if os.getenv("OS") == "Windows_NT" or package.config:sub(1, 1) == "\\" then
+  -- Installed beside init.lua, or in windows/rex when run from the dotfiles checkout.
+  local candidates = { config_dir .. "/platform.lua" }
+  if config_dir:match("/general/rex$") then
+    candidates[#candidates + 1] = config_dir .. "/../../windows/rex/platform.lua"
+  end
+  for _, candidate in ipairs(candidates) do
+    local file = io.open(candidate, "r")
+    if file then
+      file:close()
+      platform = assert(loadfile(candidate))()
+      break
+    end
+  end
+end
 -- Migrated from herdr's keybindings (config.toml).
 -- Herdr prefix (ctrl+space) becomes a Rex key sequence starter.
 
@@ -91,7 +112,7 @@ rex.action{
   title = "Floating Shell",
   category = "Popups",
   run = function(ctx)
-    popup{ command = { "powershell.exe", "-NoLogo", "-NoExit", "-ExecutionPolicy", "RemoteSigned" }, cwd = focused_cwd(ctx) }
+    popup{ command = platform.shell_command, cwd = focused_cwd(ctx) }
   end,
 }
 
@@ -120,8 +141,7 @@ rex.bind(p .. "g", "popup_lazygit")
 -- Tab finder, most recently used first. Neither target.complete nor
 -- session.list orders tabs by use, so this keeps its own MRU list of window
 -- IDs beside the config file.
-local config_dir = debug.getinfo(1, "S").source:match("^@(.*)/[^/]*$")
-  or ((os.getenv("APPDATA") or os.getenv("HOME")) .. "/rex")
+
 local tab_mru_path = config_dir .. "/tab-mru.json"
 
 local function load_tab_mru()
@@ -174,7 +194,7 @@ rex.action{
 
     local created, create_err = rex.call("session.new_window", {
       session_id = ctx.session_id,
-      layout = rex.layout.block{ flavor = terminal, options = { command = { "powershell.exe", "-NoLogo", "-NoExit", "-ExecutionPolicy", "RemoteSigned" } } },
+      layout = rex.layout.block{ flavor = terminal, options = platform.shell_command and { command = platform.shell_command } or nil },
       focus = true,
     })
     if created == nil then error(create_err, 0) end

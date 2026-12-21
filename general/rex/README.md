@@ -1,9 +1,13 @@
 # Rex
 
-On Windows, copy init.lua to %APPDATA%\rex\init.lua. Run rex config check and rex config reload after copying.
+Copy init.lua to the Rex configuration directory. On Windows also copy
+windows/rex/platform.lua beside it. The master loads that file only on Windows.
+On macOS and Linux the default terminal shell is used.
 
-The Ctrl+Space leader followed by c opens a PowerShell tab with a process-scoped RemoteSigned execution policy. Ctrl+Space then t opens a floating PowerShell with the same policy.
+Run rex config check and rex config reload after copying.
 
-To initialize zoxide and refresh the OMP path, merge the managed block in profile.ps1 into the PowerShell profile used by Rex. Windows PowerShell reports its path in $PROFILE. Back up any existing profile before merging.
-
-On macOS or Linux, copy init.lua to the Rex configuration directory and adjust the Windows PowerShell commands for your shell.
+On Windows, Ctrl+Space then c opens a PowerShell tab with a process-scoped
+RemoteSigned policy. Ctrl+Space then t opens a floating PowerShell.
+To initialize zoxide and refresh the OMP path, merge the managed block in
+windows/powershell/profile.ps1 into the profile reported by $PROFILE.
+Back up any existing profile before merging.
