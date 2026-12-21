@@ -1,0 +1,41 @@
+{
+  "$schema": "https://raw.githubusercontent.com/JanDeDobbeleer/oh-my-posh/main/schema.json",
+  "version": 2,
+  "final_space": true,
+  "blocks": [
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        { "type": "session", "style": "plain", "foreground": "#ffffff", "template": "{{ .HostName }}" },
+        { "type": "path", "style": "plain", "foreground": "#5fafff", "template": " {{ .Path }}", "properties": { "style": "folder", "home_icon": "⌂", "folder_separator_icon": "/", "max_depth": 2 } },
+        { "type": "jobs", "style": "plain", "foreground": "#ffffff", "template": " ⚙ {{ .Count }}" },
+        { "type": "session", "style": "plain", "foreground": "#ffffff", "template": " {{ .UserName }} " },
+        { "type": "status", "style": "plain", "template": "{{ if .Error }}○{{ else }}◎{{ end }} ", "properties": { "always_enabled": true } }
+      ]
+    },
+    {
+      "type": "prompt",
+      "alignment": "left",
+      "segments": [
+        { "type": "git", "style": "plain", "foreground": "#00ff00", "template": " {{ .HEAD }}{{ if .Working.Changed }} ✎{{ end }}{{ if .Staging.Changed }} +{{ end }}{{ if .Working.Deleted }} -{{ end }}{{ if .Working.Untracked }} ?{{ end }}" },
+        { "type": "node", "style": "plain", "foreground": "#00ff00", "template": "⬢ {{ .Full }}" },
+        { "type": "python", "style": "plain", "foreground": "#ffff00", "template": " {{ .Full }}" },
+        { "type": "rust", "style": "plain", "foreground": "#ff0000", "template": "🦀 {{ .Full }}" },
+        { "type": "lua", "style": "plain", "foreground": "#ffff00", "template": "🌙 {{ .Full }}" },
+        { "type": "package", "style": "plain", "foreground": "#808080", "template": "📦 {{ .Full }}" },
+        { "type": "dotnet", "style": "plain", "template": ".NET {{ .Full }}" },
+        { "type": "java", "style": "plain", "template": "Java {{ .Full }}" },
+        { "type": "go", "style": "plain", "template": "Go {{ .Full }}" },
+        { "type": "ruby", "style": "plain", "template": "Ruby {{ .Full }}" },
+        { "type": "php", "style": "plain", "template": "PHP {{ .Full }}" },
+        { "type": "terraform", "style": "plain", "template": "Terraform {{ .Full }}" },
+        { "type": "memory", "style": "plain", "foreground": "#808080", "template": "💾 {{ .Used }}" },
+        { "type": "status", "style": "plain", "foreground": "#ff0000", "template": "{{ if .Error }}{{ .Code }}{{ end }}", "properties": { "always_enabled": true } },
+        { "type": "os", "style": "plain", "foreground": "#808080", "template": "{{ .Icon }}" },
+        { "type": "battery", "style": "plain", "foreground": "#808080", "template": "🔋{{ .Percentage }}" },
+        { "type": "time", "style": "plain", "foreground": "#808080", "template": " {{ .CurrentDate | date \"15:04\" }}" }
+      ]
+    }
+  ]
+}
