@@ -14,12 +14,12 @@
         },
         {
           "id": "omarchy.workspaces"
+        },
+        {
+          "id": "omarchy.active-window"
         }
       ],
       "centerBegin": [
-        {
-          "id": "omarchy.active-window"
-        },
         {
           "id": "omarchy.indicators"
         }

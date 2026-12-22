@@ -6,6 +6,7 @@ o.rebind("SUPER + T", "Terminal", o.launch_terminal())
 o.rebind("SUPER + W", "Browser", { omarchy = "browser" })
 o.rebind("SUPER + E", "File manager", { omarchy = "files" })
 o.rebind("SUPER + S", "Screenshot to clipboard (edit to save)", "omarchy-capture-screenshot")
+o.bind("SUPER + CTRL + S", "Sleep", "systemctl suspend")
 
 -- AeroSpace-style focus and window movement.
 local monocle_workspaces = {}
