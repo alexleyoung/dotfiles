@@ -71,6 +71,8 @@ link_file "$KITTY_CONFIG_DIR/kitty.conf" "$HOME/.config/kitty/kitty.conf" "$HOME
 
 link_file "$DOTFILES_ROOT/general/.zshenv" "$HOME/.zshenv" "$HOME/.zshenv.pre-dotfiles"
 link_file "$DOTFILES_ROOT/general/.zshrc" "$HOME/.zshrc" "$HOME/.zshrc.pre-dotfiles"
+mkdir -p "$HOME/.config/starship"
+link_file "$DOTFILES_ROOT/general/starship/starship.toml" "$HOME/.config/starship/starship.toml" "$HOME/.config/starship/starship.toml.pre-dotfiles"
 mkdir -p "$HOME/.config/tmux"
 link_file "$DOTFILES_ROOT/general/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf.pre-dotfiles"
 link_directory "$NVIM_CONFIG_DIR" "$HOME/.config/nvim" "$HOME/.config/nvim.pre-dotfiles"
