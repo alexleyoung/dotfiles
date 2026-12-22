@@ -1,10 +1,6 @@
-# ─────────────────────────────────────────────────────────────
-# tmux initialization
-# ─────────────────────────────────────────────────────────────
-if command -v tmux >/dev/null 2>&1; then
-  if [ -z "$TMUX" ]; then
-    tmux new-session
-  fi
+if [[ -t 0 && ${TERM:-} == xterm-kitty && -n ${KITTY_WINDOW_ID:-} && -z ${TMUX:-} ]] &&
+  command -v tmux >/dev/null 2>&1; then
+  tmux new-session
 fi
 
 # ─────────────────────────────────────────────────────────────
