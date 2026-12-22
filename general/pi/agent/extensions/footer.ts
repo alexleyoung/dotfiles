@@ -94,6 +94,21 @@ function usagePercent(value: unknown): string | undefined {
 	return `${value.toFixed(0)}%`;
 }
 
+function codexAccountId(accessToken: string): string | undefined {
+	const parts = accessToken.split(".");
+	const payload = parts[1];
+	if (parts.length !== 3 || !payload || !/^[A-Za-z0-9_-]+$/.test(payload) || payload.length % 4 === 1) return undefined;
+	try {
+		const json = Buffer.from(payload, "base64url").toString("utf8");
+		const claims = record(JSON.parse(json));
+		const auth = record(claims?.["https://api.openai.com/auth"]);
+		const accountId = auth?.chatgpt_account_id;
+		return typeof accountId === "string" && accountId.length > 0 ? accountId : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
 function subscriptionUsage(provider: "anthropic" | "openai", payload: unknown): string {
 	const root = record(payload);
 	if (!root) return "usage unavailable";
@@ -204,7 +219,9 @@ export default function (pi: ExtensionAPI) {
 					const headers: Record<string, string> = { Authorization: `Bearer ${auth.apiKey}` };
 					if (isAnthropic) headers["anthropic-beta"] = "oauth-2025-04-20";
 					else {
-						const accountId = Object.entries(auth.headers ?? {}).find(([key]) => key.toLowerCase() === "chatgpt-account-id")?.[1];
+						let accountId = Object.entries(auth.headers ?? {}).find(([key]) => key.toLowerCase() === "chatgpt-account-id")?.[1];
+						if (!accountId && provider === "openai-codex") accountId = codexAccountId(auth.apiKey);
+						if (provider === "openai-codex" && !accountId) throw new Error("Missing Codex account ID");
 						if (accountId) headers["chatgpt-account-id"] = accountId;
 					}
 					const response = await fetch(url, { headers, signal: controller.signal });
