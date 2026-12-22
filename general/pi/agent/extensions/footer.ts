@@ -85,6 +85,31 @@ function sanitize(text: string): string {
 	return text.replace(/[\r\n\t]/g, " ").replace(/ +/g, " ").trim();
 }
 
+function record(value: unknown): Record<string, unknown> | undefined {
+	return value !== null && typeof value === "object" ? (value as Record<string, unknown>) : undefined;
+}
+
+function usagePercent(value: unknown): string | undefined {
+	if (typeof value !== "number" || !Number.isFinite(value) || value < 0 || value > 100) return undefined;
+	return `${value.toFixed(0)}%`;
+}
+
+function subscriptionUsage(provider: "anthropic" | "openai", payload: unknown): string {
+	const root = record(payload);
+	if (!root) return "usage unavailable";
+	if (provider === "anthropic") {
+		const fiveHour = usagePercent(record(root.five_hour)?.utilization);
+		const sevenDay = usagePercent(record(root.seven_day)?.utilization);
+		return fiveHour && sevenDay ? `5h ${fiveHour} · 7d ${sevenDay}` : "usage unavailable";
+	}
+	const rateLimit = record(root.rate_limit);
+	const primary = usagePercent(record(rateLimit?.primary_window)?.used_percent);
+	const secondaryWindow = rateLimit?.secondary_window;
+	const secondary = secondaryWindow === undefined ? undefined : usagePercent(record(secondaryWindow)?.used_percent);
+	if (!primary || (secondaryWindow !== undefined && !secondary)) return "usage unavailable";
+	return secondary ? `5h ${primary} · 7d ${secondary}` : `5h ${primary}`;
+}
+
 function contextLabel(ctx: ExtensionContext, theme: Theme): string {
 	const usage = ctx.getContextUsage();
 	const window = formatTokens(usage?.contextWindow ?? ctx.model?.contextWindow ?? 0);
@@ -118,7 +143,7 @@ export default function (pi: ExtensionAPI) {
 		const provider = activeProvider;
 		if (!provider) return "usage unavailable";
 		if (provider === "openrouter") return usageCache.get(provider)?.text ?? "credits loading";
-		if (provider === "anthropic" || provider === "openai") return "subscription usage unavailable";
+		if (provider === "anthropic" || provider === "openai") return usageCache.get(provider)?.text ?? "usage unavailable";
 		return "usage unavailable";
 	};
 
@@ -129,14 +154,14 @@ export default function (pi: ExtensionAPI) {
 			ctx.ui.setStatus(USAGE_STATUS, "usage unavailable");
 			return;
 		}
-		if (provider !== "openrouter") {
-			ctx.ui.setStatus(USAGE_STATUS, providerUsage());
+		if (provider !== "openrouter" && provider !== "anthropic" && provider !== "openai") {
+			ctx.ui.setStatus(USAGE_STATUS, "usage unavailable");
 			return;
 		}
 
 		const cachedUsage = usageCache.get(provider);
 		if (cachedUsage) ctx.ui.setStatus(USAGE_STATUS, cachedUsage.text);
-		else ctx.ui.setStatus(USAGE_STATUS, "credits loading");
+		else ctx.ui.setStatus(USAGE_STATUS, provider === "openrouter" ? "credits loading" : "usage unavailable");
 		if (cachedUsage && !force && Date.now() - cachedUsage.fetchedAt < USAGE_REFRESH_MS) return;
 		if (usageRequestActive) {
 			usagePendingContext = ctx;
@@ -149,29 +174,44 @@ export default function (pi: ExtensionAPI) {
 		const timeout = setTimeout(() => controller.abort(), 15_000);
 		usageRequest = controller;
 		void (async () => {
-			let text = "credits unavailable";
+			let text = provider === "openrouter" ? "credits unavailable" : "usage unavailable";
 			try {
-				const auth = ctx.modelRegistry.getProviderAuth(provider);
-				if (!auth?.apiKey) throw new Error("Missing provider auth");
-				const response = await fetch("https://openrouter.ai/api/v1/credits", {
-					headers: { Authorization: `Bearer ${auth.apiKey}` },
-					signal: controller.signal,
-				});
-				if (!response.ok) throw new Error("Credits request failed");
-				const payload: unknown = await response.json();
-				if (!payload || typeof payload !== "object" || !("data" in payload)) throw new Error("Invalid credits response");
-				const data = payload.data;
-				if (!data || typeof data !== "object" || !("total_credits" in data) || !("total_usage" in data)) {
-					throw new Error("Invalid credits response");
+				const auth = ctx.modelRegistry.getProviderAuth(provider) as unknown as {
+					apiKey?: string;
+					source?: string;
+					headers?: Record<string, string>;
+				} | undefined;
+				if (provider === "openrouter") {
+					if (!auth?.apiKey) throw new Error("Missing provider auth");
+					const response = await fetch("https://openrouter.ai/api/v1/credits", {
+						headers: { Authorization: `Bearer ${auth.apiKey}` },
+						signal: controller.signal,
+					});
+					if (!response.ok) throw new Error("Credits request failed");
+					const payload: unknown = await response.json();
+					const data = record(record(payload)?.data);
+					const totalCredits = data?.total_credits;
+					const totalUsage = data?.total_usage;
+					if (typeof totalCredits !== "number" || !Number.isFinite(totalCredits) ||
+						typeof totalUsage !== "number" || !Number.isFinite(totalUsage)) throw new Error("Invalid credits response");
+					text = `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left`;
+				} else {
+					if (auth?.source !== "OAuth" || !auth.apiKey) throw new Error("Missing OAuth auth");
+					const url = provider === "anthropic"
+						? "https://api.anthropic.com/api/oauth/usage"
+						: "https://chatgpt.com/backend-api/wham/usage";
+					const headers: Record<string, string> = { Authorization: `Bearer ${auth.apiKey}` };
+					if (provider === "anthropic") headers["anthropic-beta"] = "oauth-2025-04-20";
+					else {
+						const accountId = Object.entries(auth.headers ?? {}).find(([key]) => key.toLowerCase() === "chatgpt-account-id")?.[1];
+						if (accountId) headers["chatgpt-account-id"] = accountId;
+					}
+					const response = await fetch(url, { headers, signal: controller.signal });
+					if (!response.ok) throw new Error("Subscription usage request failed");
+					text = subscriptionUsage(provider, await response.json());
 				}
-				const { total_credits: totalCredits, total_usage: totalUsage } = data;
-				if (typeof totalCredits !== "number" || !Number.isFinite(totalCredits) ||
-					typeof totalUsage !== "number" || !Number.isFinite(totalUsage)) {
-					throw new Error("Invalid credits response");
-				}
-				text = `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left`;
 			} catch {
-				text = "credits unavailable";
+				text = provider === "openrouter" ? "credits unavailable" : "usage unavailable";
 			}
 			if (generation === usageGeneration && activeProvider === provider) {
 				usageCache.set(provider, { text, fetchedAt: Date.now() });
