@@ -1,0 +1,34 @@
+#!/usr/bin/env bash
+
+if [[ ${1:-} == rex://* ]]; then
+  exec /usr/bin/rex-rune "$@"
+fi
+
+runtime_dir=${XDG_RUNTIME_DIR:-/run/user/$UID}
+endpoint="--endpoint=unix://$runtime_dir/rex/server.sock"
+
+launch_args=("$@")
+attach_args=()
+while (( $# )); do
+  case "$1" in
+    -e*|--exec|--exec=*|--title|--title=*|--new|--new=*)
+      exec /usr/bin/rex-rune "$endpoint" "${launch_args[@]}"
+      ;;
+    # Omarchy passes --dir even for a plain terminal launch.
+    --dir=*) ;;
+    --dir)
+      if (( $# < 2 )); then
+        exec /usr/bin/rex-rune "$endpoint" "${launch_args[@]}"
+      fi
+      shift
+      ;;
+    --)
+      attach_args+=("$@")
+      break
+      ;;
+    *) attach_args+=("$1") ;;
+  esac
+  shift
+done
+
+exec /usr/bin/rex-rune "$endpoint" "${attach_args[@]}"

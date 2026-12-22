@@ -59,6 +59,13 @@ link_file "$OMARCHY_CONFIG_DIR/shell.json" "$HOME/.config/omarchy/shell.json" "$
 mkdir -p "$HOME/.config/omarchy/hooks/theme-set.d"
 link_file "$OMARCHY_CONFIG_DIR/hooks/theme-set.d/sync-nvim-theme" "$HOME/.config/omarchy/hooks/theme-set.d/sync-nvim-theme"
 
+mkdir -p "$HOME/.local/bin" "$HOME/.local/share/applications"
+link_file "$OMARCHY_CONFIG_DIR/rex-rune-terminal" "$HOME/.local/bin/rex-rune-terminal"
+link_file "$OMARCHY_CONFIG_DIR/dev.shuv.rex-rune.desktop" "$HOME/.local/share/applications/dev.shuv.rex-rune.desktop"
+if [[ ! -e "$HOME/.config/xdg-terminals.list" && ! -L "$HOME/.config/xdg-terminals.list" ]]; then
+  cp "$OMARCHY_CONFIG_DIR/xdg-terminals.list" "$HOME/.config/xdg-terminals.list"
+fi
+
 mkdir -p "$HOME/.config/kitty"
 link_file "$KITTY_CONFIG_DIR/kitty.conf" "$HOME/.config/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf.pre-dotfiles"
 

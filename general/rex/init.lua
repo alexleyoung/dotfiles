@@ -64,7 +64,7 @@ rex.bind("resize/k", "pane.resize", { direction = "up" })
 rex.bind("resize/l", "pane.resize", { direction = "right" })
 
 -- Sessions (herdr workspaces)
-rex.bind(p .. "s", "tab_finder")
+rex.bind(p .. "s", "session.switch")
 rex.bind(p .. "shift+n", "session.new")
 rex.bind(p .. "shift+d", "session.close")
 rex.bind(p .. "shift+w", "session.rename")
