@@ -65,6 +65,7 @@ link_file "$DOTFILES_ROOT/general/.zshrc" "$HOME/.zshrc" "$HOME/.zshrc.pre-dotfi
 mkdir -p "$HOME/.config/tmux"
 link_file "$DOTFILES_ROOT/general/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf" "$HOME/.config/tmux/tmux.conf.pre-dotfiles"
 link_directory "$NVIM_CONFIG_DIR" "$HOME/.config/nvim" "$HOME/.config/nvim.pre-dotfiles"
+bash "$DOTFILES_ROOT/scripts/link-pi.sh"
 
 theme_name="$(omarchy theme current)"
 background_name="artemis-ii-moon-venus.jpg"
