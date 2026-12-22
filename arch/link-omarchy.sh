@@ -5,6 +5,7 @@ DOTFILES_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 HYPR_CONFIG_DIR="$HOME/.config/hypr"
 OMARCHY_HYPR_DIR="$DOTFILES_ROOT/arch/hypr/omarchy"
 OMASNAP_CONFIG_DIR="$DOTFILES_ROOT/arch/omasnap"
+KITTY_CONFIG_DIR="$DOTFILES_ROOT/arch/kitty"
 NVIM_CONFIG_DIR="$DOTFILES_ROOT/general/nvim"
 
 link_file() {
@@ -51,6 +52,9 @@ done
 
 mkdir -p "$HOME/.config/omasnap"
 link_file "$OMASNAP_CONFIG_DIR/omasnap.conf" "$HOME/.config/omasnap/omasnap.conf"
+
+mkdir -p "$HOME/.config/kitty"
+link_file "$KITTY_CONFIG_DIR/kitty.conf" "$HOME/.config/kitty/kitty.conf" "$HOME/.config/kitty/kitty.conf.pre-dotfiles"
 
 link_file "$DOTFILES_ROOT/general/.zshenv" "$HOME/.zshenv" "$HOME/.zshenv.pre-dotfiles"
 link_file "$DOTFILES_ROOT/general/.zshrc" "$HOME/.zshrc" "$HOME/.zshrc.pre-dotfiles"
