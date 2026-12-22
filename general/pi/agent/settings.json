@@ -1,7 +1,15 @@
 {
+  "$schema": "https://pi.dev/schemas/settings.schema.json",
+  "defaultThinkingLevel": "high",
+  "theme": "rex-light/rex-dark",
+  "hideThinkingBlock": true,
+  "fullscreenScrollbar": "hidden",
+  "cacheWarming": "idle",
+  "notices": {
+    "cacheWarming": true,
+    "compactionCosts": true
+  },
   "lastChangelogVersion": "0.80.6",
-  "theme": "dark",
   "defaultProvider": "openai-codex",
-  "defaultModel": "gpt-5.6-luna",
-  "defaultThinkingLevel": "medium"
+  "defaultModel": "gpt-5.6-luna"
 }

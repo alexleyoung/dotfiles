@@ -1,0 +1,222 @@
+/**
+ * Footer and session sidebar, replacing the built-in footer.
+ *
+ * Footer:
+ * 1. cwd (git branch).
+ * 2. The slot and model status from modes.ts, the context usage in colour,
+ *    then any other extension statuses.
+ *
+ * /sidebar (ctrl+x b) toggles a panel on the top right with the session name and
+ * its ID, context tokens and token/cost totals. It doesn't take focus, so typing
+ * carries on in the editor while it's open.
+ */
+
+import * as os from "node:os";
+import * as path from "node:path";
+import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-coding-agent";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+
+const MODE_STATUS = "mode";
+const SIDEBAR_WIDTH = 44;
+
+interface Usage {
+	input: number;
+	output: number;
+	cacheRead: number;
+	cacheWrite: number;
+	cost: { total: number };
+}
+interface Stats {
+	input: number;
+	output: number;
+	cacheRead: number;
+	cacheWrite: number;
+	cost: number;
+	cacheHit?: number;
+}
+
+function formatTokens(count: number): string {
+	if (count < 1000) return `${count}`;
+	if (count < 10_000) return `${(count / 1000).toFixed(1)}k`;
+	if (count < 1_000_000) return `${Math.round(count / 1000)}k`;
+	if (count < 10_000_000) return `${(count / 1_000_000).toFixed(1)}M`;
+	return `${Math.round(count / 1_000_000)}M`;
+}
+
+function formatCwd(cwd: string): string {
+	const rel = path.relative(os.homedir(), path.resolve(cwd));
+	if (rel === "") return "~";
+	return rel.startsWith("..") || path.isAbsolute(rel) ? cwd : `~/${rel}`;
+}
+
+function collectStats(ctx: ExtensionContext): Stats {
+	const stats: Stats = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
+	const add = (u: Usage | undefined) => {
+		if (!u) return;
+		stats.input += u.input;
+		stats.output += u.output;
+		stats.cacheRead += u.cacheRead;
+		stats.cacheWrite += u.cacheWrite;
+		stats.cost += u.cost.total;
+	};
+	for (const entry of ctx.sessionManager.getEntries()) {
+		const e = entry as { type: string; usage?: Usage; message?: { role: string; usage?: Usage } };
+		if (e.type === "usage" || e.type === "branch_summary" || e.type === "compaction") add(e.usage);
+		else if (e.type === "message" && e.message?.role === "toolResult") add(e.message.usage);
+		else if (e.type === "message" && e.message?.role === "assistant" && e.message.usage) {
+			const u = e.message.usage;
+			add(u);
+			const prompt = u.input + u.cacheRead + u.cacheWrite;
+			stats.cacheHit = prompt > 0 ? (u.cacheRead / prompt) * 100 : undefined;
+		}
+	}
+	return stats;
+}
+
+function contextColor(percent: number): "success" | "warning" | "error" {
+	if (percent >= 50) return "error";
+	if (percent >= 30) return "warning";
+	return "success";
+}
+
+function sanitize(text: string): string {
+	return text.replace(/[\r\n\t]/g, " ").replace(/ +/g, " ").trim();
+}
+
+function contextLabel(ctx: ExtensionContext, theme: Theme): string {
+	const usage = ctx.getContextUsage();
+	const window = formatTokens(usage?.contextWindow ?? ctx.model?.contextWindow ?? 0);
+	if (usage?.percent == null) return theme.fg("dim", `?/${window}`);
+	return `${theme.fg(contextColor(usage.percent), `${usage.percent.toFixed(1)}%`)}${theme.fg("dim", `/${window}`)}`;
+}
+
+export default function (pi: ExtensionAPI) {
+	let cacheKey = "";
+	let cached: Stats | undefined;
+	let closeSidebar: (() => void) | undefined;
+
+	const stats = (ctx: ExtensionContext): Stats => {
+		const sm = ctx.sessionManager;
+		const key = `${sm.getSessionId()}:${sm.getLeafId()}:${sm.getEntries().length}`;
+		if (key !== cacheKey || !cached) {
+			cached = collectStats(ctx);
+			cacheKey = key;
+		}
+		return cached;
+	};
+
+	const sidebarLines = (ctx: ExtensionContext, theme: Theme): string[] => {
+		const s = stats(ctx);
+		const usage = ctx.getContextUsage();
+		const autoCompact = pi.getSettings().compaction?.enabled !== false;
+		const heading = (text: string) => ` ${theme.bold(theme.fg("accent", text))}`;
+		const row = (label: string, value: string) => ` ${theme.fg("dim", label.padEnd(12))}${value}`;
+		const window = usage?.contextWindow ?? ctx.model?.contextWindow ?? 0;
+		const lines = [
+			heading("Session"),
+			` ${ctx.sessionManager.getSessionName() ?? theme.fg("dim", "(unnamed)")}`,
+			` ${theme.fg("dim", ctx.sessionManager.getSessionId())}`,
+			"",
+		];
+		lines.push(heading("Context"));
+		lines.push(
+			row(
+				"used",
+				usage?.tokens == null
+					? "unknown until next reply"
+					: `${usage.tokens.toLocaleString()} (${contextLabel(ctx, theme)})`,
+			),
+		);
+		lines.push(row("window", formatTokens(window)));
+		lines.push(row("auto-compact", autoCompact ? "on" : "off"), "");
+		lines.push(heading("Session totals"));
+		lines.push(row("input", formatTokens(s.input)));
+		lines.push(row("output", formatTokens(s.output)));
+		lines.push(row("cache read", formatTokens(s.cacheRead)));
+		lines.push(row("cache write", formatTokens(s.cacheWrite)));
+		if (s.cacheHit !== undefined) lines.push(row("cache hit", `${s.cacheHit.toFixed(1)}% (last request)`));
+		lines.push(row("cost", `$${s.cost.toFixed(3)}`));
+		return lines;
+	};
+
+	const box = (theme: Theme, lines: string[], width: number): string[] => {
+		const inner = Math.max(1, width - 2);
+		const title = " Session ";
+		const left = Math.floor((inner - title.length) / 2);
+		return [
+			theme.fg("border", `╭${"─".repeat(left)}`) +
+				theme.fg("accent", title) +
+				theme.fg("border", `${"─".repeat(Math.max(0, inner - left - title.length))}╮`),
+			...lines.map(
+				(line) => theme.fg("border", "│") + truncateToWidth(line, inner, "…", true) + theme.fg("border", "│"),
+			),
+			theme.fg("border", `╰${"─".repeat(inner)}╯`),
+		];
+	};
+
+	pi.registerCommand("sidebar", {
+		description: "Toggle the session sidebar (context, token and cost totals)",
+		handler: async (_args, ctx) => {
+			if (ctx.mode !== "tui") return;
+			if (closeSidebar) {
+				closeSidebar();
+				return;
+			}
+			// Not awaited: the input loop awaits command handlers, so an open
+			// sidebar would freeze the session.
+			let finish: (() => void) | undefined;
+			closeSidebar = () => {
+				finish?.();
+				closeSidebar = undefined;
+			};
+			void ctx.ui.custom<void>(
+				(_tui, theme, _keybindings, done) => {
+					finish = done;
+					return {
+						render: (width: number) => box(theme, sidebarLines(ctx, theme), width),
+						invalidate() {},
+					};
+				},
+				{
+					overlay: true,
+					overlayOptions: { anchor: "top-right", width: SIDEBAR_WIDTH, margin: { top: 1, right: 1 }, nonCapturing: true },
+				},
+			).catch(() => {
+				closeSidebar = undefined;
+			});
+		},
+	});
+
+	pi.on("session_start", (_event, ctx) => {
+		if (ctx.mode !== "tui") return;
+		closeSidebar?.();
+
+		ctx.ui.setFooter((tui, theme, footerData) => {
+			const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
+			return {
+				dispose: unsubscribe,
+				invalidate() {},
+				render(width: number): string[] {
+					const branch = footerData.getGitBranch();
+					const cwd = `${formatCwd(ctx.sessionManager.getCwd())}${branch ? ` (${branch})` : ""}`;
+
+					const statuses = footerData.getExtensionStatuses();
+					const mode = statuses.get(MODE_STATUS);
+					const others = [...statuses.entries()]
+						.filter(([key]) => key !== MODE_STATUS)
+						.sort(([a], [b]) => a.localeCompare(b))
+						.map(([, text]) => sanitize(text));
+					const sep = theme.fg("dim", " · ");
+					const statusLine = [mode ? sanitize(mode) : undefined, contextLabel(ctx, theme)]
+						.filter((part): part is string => part !== undefined)
+						.join(sep);
+
+					return [
+						truncateToWidth(theme.fg("dim", cwd), width, theme.fg("dim", "…")),
+						truncateToWidth([statusLine, ...others].join("  "), width, theme.fg("dim", "…")),
+					];
+				},
+			};
+		});
+	});
+}

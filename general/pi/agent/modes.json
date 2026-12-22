@@ -1,0 +1,1 @@
+{"startMode":"default","prompt":"~/.pi/agent/mode-prompts/lead.md","modes":{"default":{"model":"anthropic/claude-sonnet-4-5","thinking":"high"},"fast":{"model":"anthropic/claude-haiku-4-5","thinking":"low"}}}

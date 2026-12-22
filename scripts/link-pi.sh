@@ -24,10 +24,13 @@ link_pi_file() {
   printf 'Linked %s -> %s\n' "$target" "$source"
 }
 
-for name in settings.json keybindings.json; do
+for name in settings.json keybindings.json models.json modes.json mcp.json model-favorites.json AGENTS.md; do
+  [[ -f "$source_dir/$name" ]] || continue
   link_pi_file "$source_dir/$name" "$target_dir/$name"
 done
-for extension in "$source_dir"/extensions/*.ts; do
-  [[ -f "$extension" ]] || continue
-  link_pi_file "$extension" "$target_dir/extensions/${extension##*/}"
+for dir in extensions agents mode-prompts themes; do
+  [[ -d "$source_dir/$dir" ]] || continue
+  while IFS= read -r -d '' source; do
+    link_pi_file "$source" "$target_dir/${source#"$source_dir/"}"
+  done < <(find "$source_dir/$dir" -type f -print0)
 done
