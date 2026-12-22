@@ -51,19 +51,14 @@
           "id": "omarchy.tray"
         },
         {
-          "id": "superwhisper.pods"
-        },
-        {
-          "id": "omarchy.tailscale"
+          "id": "superwhisper.pods",
+          "hideWhenDisconnected": false
         },
         {
           "id": "omarchy.camera"
         },
         {
           "id": "omarchy.keyboard-layout"
-        },
-        {
-          "id": "omarchy.agents"
         },
         {
           "id": "omarchy.bluetooth"
@@ -82,7 +77,14 @@
           "showPercentage": true
         }
       ],
-      "tray": []
+      "tray": [
+        {
+          "id": "omarchy.agents"
+        },
+        {
+          "id": "omarchy.tailscale"
+        }
+      ]
     }
   },
   "dock": {
