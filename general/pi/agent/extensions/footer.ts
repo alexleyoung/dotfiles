@@ -158,7 +158,9 @@ export default function (pi: ExtensionAPI) {
 		const provider = activeProvider;
 		if (!provider) return "usage unavailable";
 		if (provider === "openrouter") return usageCache.get(provider)?.text ?? "credits loading";
-		if (provider === "anthropic" || provider === "openai") return usageCache.get(provider)?.text ?? "usage unavailable";
+		if (provider === "anthropic" || provider === "openai" || provider === "openai-codex") {
+			return usageCache.get(provider)?.text ?? "usage unavailable";
+		}
 		return "usage unavailable";
 	};
 
