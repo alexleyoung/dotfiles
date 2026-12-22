@@ -1,0 +1,16 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+config_dir="${XDG_CONFIG_HOME:-$HOME/.config}/nvim"
+runtime_dir="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+theme_file="$config_dir/theme.txt"
+temporary="$theme_file.tmp.$$"
+
+mkdir -p "$config_dir"
+printf 'omarchy\n' >"$temporary"
+mv -f "$temporary" "$theme_file"
+
+for server in "$runtime_dir"/nvim-theme-*.sock; do
+  [[ -S $server ]] || continue
+  nvim --server "$server" --remote-expr "execute('colorscheme omarchy')" >/dev/null 2>&1 || true
+done
