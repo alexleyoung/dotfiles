@@ -1,14 +1,28 @@
 -- Change the default Omarchy look'n'feel.
 
+local function muted_border_color()
+  local pipe = io.popen('"${OMARCHY_PATH:-/usr/share/omarchy}/bin/omarchy-theme-color" muted')
+  if not pipe then return nil end
+
+  local output = pipe:read("*a")
+  pipe:close()
+
+  local hex = output and output:match("^#(%x%x%x%x%x%x)\n?$")
+  return hex and ("rgb(" .. hex .. ")")
+end
+
+local active_border = muted_border_color()
+
 -- Personal values carried over from ~/dev/dotfiles/arch/hypr/hyprland/general.conf.
--- Border colors are left to the active Omarchy theme.
 hl.config({
   general = {
     gaps_in = 5,
     gaps_out = 5,
     border_size = 2,
     layout = "dwindle",
+    col = { active_border = active_border },
   },
+  group = { col = { border_active = active_border } },
   decoration = {
     rounding = 10,
     rounding_power = 2,
