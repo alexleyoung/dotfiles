@@ -32,7 +32,7 @@ Apply these conventions to all git and forge work.
      - **Rollout**: how it ships (normal deploy, flag, ordering with other PRs/services).
      - **Validation**: how to confirm it works after deploy, and what signal would show it doesn't.
      - **Rollback**: how to undo it, and what state (data already written) a revert leaves behind.
-- Never push directly to a repo's default branch; everything goes through a PR with CI passing.
+- Use a PR with passing CI when the repository requires it. Direct pushes to the default branch are fine when appropriate, such as for personal dotfiles.
 
 ## Documentation
 - Architecture, design docs, and decision records belong in the team wiki, not the repo.
