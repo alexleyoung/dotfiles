@@ -17,7 +17,9 @@ import type { ExtensionAPI, ExtensionContext, Theme } from "@earendil-works/pi-c
 import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const MODE_STATUS = "mode";
+const USAGE_STATUS = "provider-usage";
 const SIDEBAR_WIDTH = 44;
+const USAGE_REFRESH_MS = 5 * 60 * 1000;
 
 interface Usage {
 	input: number;
@@ -94,6 +96,13 @@ export default function (pi: ExtensionAPI) {
 	let cacheKey = "";
 	let cached: Stats | undefined;
 	let closeSidebar: (() => void) | undefined;
+	let usageTimer: ReturnType<typeof setInterval> | undefined;
+	let usageRequest: AbortController | undefined;
+	let usageRequestActive = false;
+	let usageGeneration = 0;
+	let activeProvider: string | undefined;
+	let usagePendingContext: ExtensionContext | undefined;
+	const usageCache = new Map<string, { text: string; fetchedAt: number }>();
 
 	const stats = (ctx: ExtensionContext): Stats => {
 		const sm = ctx.sessionManager;
@@ -103,6 +112,79 @@ export default function (pi: ExtensionAPI) {
 			cacheKey = key;
 		}
 		return cached;
+	};
+
+	const providerUsage = (): string => {
+		const provider = activeProvider;
+		if (!provider) return "usage unavailable";
+		if (provider === "openrouter") return usageCache.get(provider)?.text ?? "credits loading";
+		if (provider === "anthropic" || provider === "openai") return "subscription usage unavailable";
+		return "usage unavailable";
+	};
+
+	const refreshProviderUsage = (ctx: ExtensionContext, force = false): void => {
+		const provider = activeProvider;
+		const generation = ++usageGeneration;
+		if (!provider) {
+			ctx.ui.setStatus(USAGE_STATUS, "usage unavailable");
+			return;
+		}
+		if (provider !== "openrouter") {
+			ctx.ui.setStatus(USAGE_STATUS, providerUsage());
+			return;
+		}
+
+		const cachedUsage = usageCache.get(provider);
+		if (cachedUsage) ctx.ui.setStatus(USAGE_STATUS, cachedUsage.text);
+		else ctx.ui.setStatus(USAGE_STATUS, "credits loading");
+		if (cachedUsage && !force && Date.now() - cachedUsage.fetchedAt < USAGE_REFRESH_MS) return;
+		if (usageRequestActive) {
+			usagePendingContext = ctx;
+			usageRequest?.abort();
+			return;
+		}
+
+		usageRequestActive = true;
+		const controller = new AbortController();
+		const timeout = setTimeout(() => controller.abort(), 15_000);
+		usageRequest = controller;
+		void (async () => {
+			let text = "credits unavailable";
+			try {
+				const auth = ctx.modelRegistry.getProviderAuth(provider);
+				if (!auth?.apiKey) throw new Error("Missing provider auth");
+				const response = await fetch("https://openrouter.ai/api/v1/credits", {
+					headers: { Authorization: `Bearer ${auth.apiKey}` },
+					signal: controller.signal,
+				});
+				if (!response.ok) throw new Error("Credits request failed");
+				const payload: unknown = await response.json();
+				if (!payload || typeof payload !== "object" || !("data" in payload)) throw new Error("Invalid credits response");
+				const data = payload.data;
+				if (!data || typeof data !== "object" || !("total_credits" in data) || !("total_usage" in data)) {
+					throw new Error("Invalid credits response");
+				}
+				const { total_credits: totalCredits, total_usage: totalUsage } = data;
+				if (typeof totalCredits !== "number" || !Number.isFinite(totalCredits) ||
+					typeof totalUsage !== "number" || !Number.isFinite(totalUsage)) {
+					throw new Error("Invalid credits response");
+				}
+				text = `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left`;
+			} catch {
+				text = "credits unavailable";
+			}
+			if (generation === usageGeneration && activeProvider === provider) {
+				usageCache.set(provider, { text, fetchedAt: Date.now() });
+				ctx.ui.setStatus(USAGE_STATUS, text);
+			}
+		})().finally(() => {
+			clearTimeout(timeout);
+			usageRequestActive = false;
+			usageRequest = undefined;
+			const pending = usagePendingContext;
+			usagePendingContext = undefined;
+			if (pending) refreshProviderUsage(pending, true);
+		});
 	};
 
 	const sidebarLines = (ctx: ExtensionContext, theme: Theme): string[] => {
@@ -190,6 +272,10 @@ export default function (pi: ExtensionAPI) {
 	pi.on("session_start", (_event, ctx) => {
 		if (ctx.mode !== "tui") return;
 		closeSidebar?.();
+		activeProvider = ctx.model?.provider;
+		refreshProviderUsage(ctx, true);
+		if (usageTimer) clearInterval(usageTimer);
+		usageTimer = setInterval(() => refreshProviderUsage(ctx, true), USAGE_REFRESH_MS);
 
 		ctx.ui.setFooter((tui, theme, footerData) => {
 			const unsubscribe = footerData.onBranchChange(() => tui.requestRender());
@@ -203,11 +289,11 @@ export default function (pi: ExtensionAPI) {
 					const statuses = footerData.getExtensionStatuses();
 					const mode = statuses.get(MODE_STATUS);
 					const others = [...statuses.entries()]
-						.filter(([key]) => key !== MODE_STATUS)
+						.filter(([key]) => key !== MODE_STATUS && key !== USAGE_STATUS)
 						.sort(([a], [b]) => a.localeCompare(b))
 						.map(([, text]) => sanitize(text));
 					const sep = theme.fg("dim", " · ");
-					const statusLine = [mode ? sanitize(mode) : undefined, contextLabel(ctx, theme)]
+					const statusLine = [mode ? sanitize(mode) : undefined, contextLabel(ctx, theme), sanitize(providerUsage())]
 						.filter((part): part is string => part !== undefined)
 						.join(sep);
 
@@ -218,5 +304,19 @@ export default function (pi: ExtensionAPI) {
 				},
 			};
 		});
+	});
+
+	pi.on("model_select", (_event, ctx) => {
+		activeProvider = ctx.model?.provider;
+		if (ctx.mode === "tui") refreshProviderUsage(ctx, true);
+	});
+
+	pi.on("session_shutdown", () => {
+		if (usageTimer) clearInterval(usageTimer);
+		usageTimer = undefined;
+		usageRequest?.abort();
+		usageGeneration++;
+		activeProvider = undefined;
+		usagePendingContext = undefined;
 	});
 }
