@@ -5,8 +5,42 @@
 o.rebind("SUPER + T", "Terminal", o.launch_terminal())
 o.rebind("SUPER + W", "Browser", { omarchy = "browser" })
 o.rebind("SUPER + E", "File manager", { omarchy = "files" })
-o.rebind("SUPER + S", "Screenshot to clipboard (edit to save)", "omarchy-capture-screenshot")
+o.bind("SUPER + SHIFT + S", "Screenshot to clipboard (edit to save)", "omarchy-capture-screenshot")
 o.bind("SUPER + CTRL + S", "Sleep", "systemctl suspend")
+
+o.rebind("SUPER + CTRL + SPACE", "Emoji picker (then S)", hl.dsp.submap("emoji-picker"))
+hl.define_submap("emoji-picker", "reset", function()
+  o.bind("S", "Emojis", { panel = "omarchy.emojis" }, { ignore_mods = true })
+  hl.bind("Escape", hl.dsp.submap("reset"), { ignore_mods = true })
+  hl.bind("catchall", hl.dsp.submap("reset"), { non_consuming = true })
+end)
+
+o.window({ class = [[^org\.gnome\.Calendar$]], modal = false }, {
+  workspace = "special:calendar",
+  float = true,
+  center = true,
+  size = { "monitor_w*0.82", "monitor_h*0.80" },
+})
+hl.on("window.open", function(window)
+  if window.class ~= "org.gnome.Calendar" then
+    return
+  end
+  -- Hyprland can report the workspace as visible until the window finishes mapping.
+  hl.timer(function()
+    local workspace = window.workspace
+    if workspace and workspace.name == "special:calendar" and not workspace.visible then
+      hl.dispatch(hl.dsp.workspace.toggle_special("calendar"))
+    end
+  end, { timeout = 1, type = "oneshot" })
+end)
+o.rebind("SUPER + CTRL + N", "Toggle GNOME Calendar", function()
+  local calendar = hl.get_workspace("special:calendar")
+  if calendar and not calendar.is_empty then
+    hl.dispatch(hl.dsp.workspace.toggle_special("calendar"))
+  else
+    hl.exec_cmd(o.launch("gnome-calendar"))
+  end
+end)
 
 -- AeroSpace-style focus and window movement.
 local monocle_workspaces = {}

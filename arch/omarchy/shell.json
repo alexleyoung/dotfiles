@@ -101,7 +101,11 @@
       "Game Vibes"
     ]
   },
-  "plugins": [],
+  "plugins": [
+    {
+      "id": "io.github.joshferrara.quick-emoji"
+    }
+  ],
   "disabledPlugins": [
     "omarchy.elsewhen",
     "omarchy.mv7plus"
