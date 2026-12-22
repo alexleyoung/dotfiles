@@ -22,6 +22,16 @@
           "maxTokens": 32000
         }
       ]
+    },
+    "openrouter": {
+      "compat": {
+        "openRouterRouting": {
+          "sort": "price",
+          "data_collection": "deny",
+          "zdr": true
+        },
+        "supportsStrictMode": false
+      }
     }
   }
 }
