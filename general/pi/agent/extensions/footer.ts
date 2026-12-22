@@ -154,7 +154,7 @@ export default function (pi: ExtensionAPI) {
 			ctx.ui.setStatus(USAGE_STATUS, "usage unavailable");
 			return;
 		}
-		if (provider !== "openrouter" && provider !== "anthropic" && provider !== "openai") {
+		if (provider !== "openrouter" && provider !== "anthropic" && provider !== "openai" && provider !== "openai-codex") {
 			ctx.ui.setStatus(USAGE_STATUS, "usage unavailable");
 			return;
 		}
@@ -197,18 +197,19 @@ export default function (pi: ExtensionAPI) {
 					text = `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left`;
 				} else {
 					if (auth?.source !== "OAuth" || !auth.apiKey) throw new Error("Missing OAuth auth");
-					const url = provider === "anthropic"
+					const isAnthropic = provider === "anthropic";
+					const url = isAnthropic
 						? "https://api.anthropic.com/api/oauth/usage"
 						: "https://chatgpt.com/backend-api/wham/usage";
 					const headers: Record<string, string> = { Authorization: `Bearer ${auth.apiKey}` };
-					if (provider === "anthropic") headers["anthropic-beta"] = "oauth-2025-04-20";
+					if (isAnthropic) headers["anthropic-beta"] = "oauth-2025-04-20";
 					else {
 						const accountId = Object.entries(auth.headers ?? {}).find(([key]) => key.toLowerCase() === "chatgpt-account-id")?.[1];
 						if (accountId) headers["chatgpt-account-id"] = accountId;
 					}
 					const response = await fetch(url, { headers, signal: controller.signal });
 					if (!response.ok) throw new Error("Subscription usage request failed");
-					text = subscriptionUsage(provider, await response.json());
+					text = subscriptionUsage(isAnthropic ? "anthropic" : "openai", await response.json());
 				}
 			} catch {
 				text = provider === "openrouter" ? "credits unavailable" : "usage unavailable";
