@@ -193,12 +193,12 @@ export default function (pi: ExtensionAPI) {
 		void (async () => {
 			let text = provider === "openrouter" ? "credits unavailable" : "usage unavailable";
 			try {
-				const auth = (await ctx.modelRegistry.getProviderAuth(provider)) as unknown as {
-					ok?: boolean;
-					apiKey?: string;
-					headers?: Record<string, string>;
+				const resolved = (await ctx.modelRegistry.getProviderAuth(provider)) as unknown as {
+					auth?: { apiKey?: string; headers?: Record<string, string> };
+					source?: string;
 				} | undefined;
-				if (!auth?.ok || !auth.apiKey) throw new Error("Missing provider auth");
+				const auth = resolved?.auth;
+				if (!auth?.apiKey) throw new Error("Missing provider auth");
 				if (provider === "openrouter") {
 					const response = await fetch("https://openrouter.ai/api/v1/credits", {
 						headers: { Authorization: `Bearer ${auth.apiKey}` },
@@ -213,7 +213,7 @@ export default function (pi: ExtensionAPI) {
 						typeof totalUsage !== "number" || !Number.isFinite(totalUsage)) throw new Error("Invalid credits response");
 					text = `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left`;
 				} else {
-					if (!ctx.model || !ctx.modelRegistry.isUsingOAuth(ctx.model)) throw new Error("Missing OAuth auth");
+					if (resolved?.source !== "OAuth") throw new Error("Missing OAuth auth");
 					const isAnthropic = provider === "anthropic";
 					const url = isAnthropic
 						? "https://api.anthropic.com/api/oauth/usage"
