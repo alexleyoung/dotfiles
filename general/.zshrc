@@ -3,7 +3,7 @@
 # ─────────────────────────────────────────────────────────────
 if command -v tmux >/dev/null 2>&1; then
   if [ -z "$TMUX" ]; then
-    tmux attach-session -t misc || tmux new-session -s misc
+    tmux new-session
   fi
 fi
 
