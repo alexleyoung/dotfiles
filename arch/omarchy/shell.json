@@ -18,6 +18,9 @@
       ],
       "centerBegin": [
         {
+          "id": "omarchy.active-window"
+        },
+        {
           "id": "omarchy.indicators"
         }
       ],
@@ -32,6 +35,12 @@
       "centerEnd": [
         {
           "id": "omarchy.weather"
+        },
+        {
+          "id": "omarchy.microphone"
+        },
+        {
+          "id": "omarchy.media"
         },
         {
           "id": "omarchy.system-update"
