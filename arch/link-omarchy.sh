@@ -3,8 +3,8 @@ set -euo pipefail
 
 DOTFILES_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 HYPR_CONFIG_DIR="$HOME/.config/hypr"
-OMARCHY_HYPR_DIR="$DOTFILES_ROOT/arch/hypr/omarchy"
 OMARCHY_CONFIG_DIR="$DOTFILES_ROOT/arch/omarchy"
+OMARCHY_HYPR_DIR="$OMARCHY_CONFIG_DIR/hypr"
 OMASNAP_CONFIG_DIR="$DOTFILES_ROOT/arch/omasnap"
 KITTY_CONFIG_DIR="$DOTFILES_ROOT/arch/kitty"
 NVIM_CONFIG_DIR="$DOTFILES_ROOT/general/nvim"

@@ -8,10 +8,31 @@ o.rebind("SUPER + E", "File manager", { omarchy = "files" })
 o.rebind("SUPER + S", "Screenshot to clipboard (edit to save)", "omarchy-capture-screenshot")
 
 -- AeroSpace-style focus and window movement.
-o.rebind("SUPER + H", "Focus left", hl.dsp.focus({ direction = "l" }))
-o.rebind("SUPER + J", "Focus down", hl.dsp.focus({ direction = "d" }))
-o.rebind("SUPER + K", "Focus up", hl.dsp.focus({ direction = "u" }))
-o.rebind("SUPER + L", "Focus right", hl.dsp.focus({ direction = "r" }))
+local monocle_workspaces = {}
+local set_workspace_mode = o.workspace_mode
+o.workspace_mode = function(spec)
+  if spec.workspace then
+    local workspace = tostring(spec.workspace)
+    monocle_workspaces[workspace] = spec.mode == "monocle" or nil
+  end
+  return set_workspace_mode(spec)
+end
+
+local function focus_or_cycle(direction, next)
+  return function()
+    local workspace = hl.get_active_workspace()
+    if workspace and monocle_workspaces[tostring(workspace.id)] then
+      hl.dispatch(hl.dsp.window.cycle_next({ next = next }))
+    else
+      hl.dispatch(hl.dsp.focus({ direction = direction }))
+    end
+  end
+end
+
+o.rebind("SUPER + H", "Focus left / previous", focus_or_cycle("l", false))
+o.rebind("SUPER + J", "Focus down / previous", focus_or_cycle("d", false))
+o.rebind("SUPER + K", "Focus up / next", focus_or_cycle("u", true))
+o.rebind("SUPER + L", "Focus right / next", focus_or_cycle("r", true))
 o.bind("SUPER + ALT + SHIFT + K", "Keybindings", { menu = "learn.keybindings" })
 
 o.bind("SUPER + SHIFT + H", "Move window left", hl.dsp.window.swap({ direction = "l" }))
@@ -23,10 +44,16 @@ o.bind("SUPER + SHIFT + L", "Move window right", hl.dsp.window.swap({ direction 
 o.bind("CTRL + SHIFT + F", "Toggle floating/tiling", hl.dsp.window.float({ action = "toggle" }))
 o.rebind("SUPER + SHIFT + F", "Fullscreen", hl.dsp.window.fullscreen({ mode = "fullscreen" }))
 
--- Omarchy's dwindle and scrolling modes stand in for AeroSpace tiles/accordion.
+-- AeroSpace-style tiling and stacking layouts.
 local keyboard = require("default.hypr.keyboard")
+hl.unbind("SUPER + " .. keyboard.key("SLASH"))
 o.rebind("ALT + " .. keyboard.key("SLASH"), "Tiled layout", "omarchy-hyprland-workspace-layout-toggle dwindle")
-o.rebind("ALT + comma", "Scrolling layout", "omarchy-hyprland-workspace-layout-toggle scrolling")
+o.rebind("ALT + comma", "Stacked layout", function()
+  local workspace = hl.get_active_workspace()
+  if workspace and workspace.id > 0 then
+    o.workspace_mode({ workspace = tostring(workspace.id), mode = "monocle" })
+  end
+end)
 
 -- Ctrl+1..0 selects workspaces 1..10; Super+1..0 selects 11..20.
 -- Shift moves the active window to the corresponding workspace.
