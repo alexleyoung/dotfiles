@@ -3,11 +3,11 @@
   "prompt": "~/.pi/agent/mode-prompts/lead.md",
   "modes": {
     "default": {
-      "model": "openrouter/deepseek/deepseek-v4.1-flash-1214",
+      "model": "openai-codex/gpt-6.2-sol",
       "thinking": "high"
     },
     "fast": {
-      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "model": "openai-codex/gpt-6-luna",
       "thinking": "low"
     }
   }
