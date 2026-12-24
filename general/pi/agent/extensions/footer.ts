@@ -7,8 +7,8 @@
  *    then any other extension statuses.
  *
  * /sidebar (ctrl+x b) toggles a panel on the top right with the session name and
- * its ID, context tokens and token/cost totals. It doesn't take focus, so typing
- * carries on in the editor while it's open.
+ * its ID, context tokens, provider usage and token/cost totals. It doesn't take
+ * focus, so typing carries on in the editor while it's open.
  */
 
 import * as os from "node:os";
@@ -252,7 +252,7 @@ export default function (pi: ExtensionAPI) {
 		const usage = ctx.getContextUsage();
 		const autoCompact = pi.getSettings().compaction?.enabled !== false;
 		const heading = (text: string) => ` ${theme.bold(theme.fg("accent", text))}`;
-		const row = (label: string, value: string) => ` ${theme.fg("dim", label.padEnd(12))}${value}`;
+		const row = (label: string, value: string) => ` ${theme.fg("dim", label.padEnd(12))} ${value}`;
 		const window = usage?.contextWindow ?? ctx.model?.contextWindow ?? 0;
 		const lines = [
 			heading("Session"),
@@ -271,6 +271,8 @@ export default function (pi: ExtensionAPI) {
 		);
 		lines.push(row("window", formatTokens(window)));
 		lines.push(row("auto-compact", autoCompact ? "on" : "off"), "");
+		lines.push(heading("Usage"));
+		lines.push(row(activeProvider ?? "provider", providerUsage()), "");
 		lines.push(heading("Session totals"));
 		lines.push(row("input", formatTokens(s.input)));
 		lines.push(row("output", formatTokens(s.output)));
@@ -297,7 +299,7 @@ export default function (pi: ExtensionAPI) {
 	};
 
 	pi.registerCommand("sidebar", {
-		description: "Toggle the session sidebar (context, token and cost totals)",
+		description: "Toggle the session sidebar (context, usage, token and cost totals)",
 		handler: async (_args, ctx) => {
 			if (ctx.mode !== "tui") return;
 			if (closeSidebar) {
@@ -353,7 +355,7 @@ export default function (pi: ExtensionAPI) {
 						.sort(([a], [b]) => a.localeCompare(b))
 						.map(([, text]) => sanitize(text));
 					const sep = theme.fg("dim", " · ");
-					const statusLine = [mode ? sanitize(mode) : undefined, contextLabel(ctx, theme), sanitize(providerUsage())]
+					const statusLine = [mode ? sanitize(mode) : undefined, contextLabel(ctx, theme)]
 						.filter((part): part is string => part !== undefined)
 						.join(sep);
 
