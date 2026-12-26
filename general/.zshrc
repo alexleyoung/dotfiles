@@ -3,6 +3,16 @@ if [[ -t 0 && ${TERM:-} == xterm-kitty && -n ${KITTY_WINDOW_ID:-} && -z ${TMUX:-
   tmux new-session
 fi
 
+if [[ -d /usr/share/zsh/site-functions && ${fpath[(Ie)/usr/share/zsh/site-functions]} == 0 ]]; then
+  fpath+=(/usr/share/zsh/site-functions)
+fi
+
+# A system zshrc may already have run compinit.
+if (( ! $+functions[compdef] )); then
+  autoload -Uz compinit
+  compinit
+fi
+
 # ─────────────────────────────────────────────────────────────
 # starship
 # ─────────────────────────────────────────────────────────────
@@ -53,3 +63,11 @@ export PATH=$PATH:$HOME/bin
 
 # opam
 # eval `opam config env`
+
+if [[ -r /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh ]]; then
+  source /usr/share/zsh/plugins/zsh-autosuggestions/zsh-autosuggestions.zsh
+fi
+
+if [[ -r /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]]; then
+  source /usr/share/zsh/plugins/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh
+fi

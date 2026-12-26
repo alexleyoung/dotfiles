@@ -1,5 +1,24 @@
 # alex's dotfiles !
 
+## Zsh on plain Arch
+
+From this checkout on an up-to-date Arch system, run as your normal user:
+
+```bash
+./arch/setup-zsh.sh
+exec zsh
+```
+
+The script uses `sudo` to install Zsh, completions, autosuggestions, syntax
+highlighting, Starship, zoxide, and eza from the official Arch repositories. It
+checks `~/.zshenv`, `~/.zshrc`, and `~/.config/starship/starship.toml` before
+installing anything. Links that already point to this checkout are left alone;
+if a path conflicts, move it aside and rerun the script. Omarchy is not needed.
+
+`exec zsh` opens Zsh in the current terminal without changing your login shell.
+To make Zsh your login shell, run `./arch/setup-zsh.sh --login-shell`, then log
+out and back in before opening a new terminal.
+
 ## Omarchy on Arch
 
 The Omarchy setup links the personal Hyprland and shell overrides, Omasnap,
