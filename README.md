@@ -19,6 +19,39 @@ if a path conflicts, move it aside and rerun the script. Omarchy is not needed.
 To make Zsh your login shell, run `./arch/setup-zsh.sh --login-shell`, then log
 out and back in before opening a new terminal.
 
+## Artemis wallpaper on plain Hyprland
+
+Install `swaybg` and use a Hyprland version with Lua config support. Link the
+module into your existing Hyprland config directory:
+
+```bash
+dotfiles_dir="${DOTFILES_DIR:-$HOME/dev/dotfiles}"
+hypr_dir="${XDG_CONFIG_HOME:-$HOME/.config}/hypr"
+mkdir -p "$hypr_dir"
+ln -s "$dotfiles_dir/rice/hypr/artemis.lua" "$hypr_dir/artemis.lua"
+```
+
+Add this to `hyprland.lua` and remove any old wallpaper startup command:
+
+```lua
+if os.getenv("HYPR_STANDALONE_NESTED") ~= "1" then
+  require("./artemis.lua")
+end
+```
+
+The wallpaper starts at the next non-nested Hyprland login. For a checkout
+outside `~/dev/dotfiles`, set `DOTFILES_DIR` to its absolute path both when
+linking and in the environment that launches Hyprland.
+
+The exported dark palette is `rice/themes/artemis.json`. To regenerate it, run
+from the checkout with Matugen 4.2.0:
+
+```bash
+matugen image rice/wallpapers/artemis-ii-moon-venus.jpg --mode dark \
+  --source-color-index 0 --json hex --dry-run --include-image-in-json false \
+  > rice/themes/artemis.json
+```
+
 ## Omarchy on Arch
 
 The Omarchy setup links the personal Hyprland and shell overrides, Omasnap,
