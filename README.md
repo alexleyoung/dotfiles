@@ -19,7 +19,7 @@ if a path conflicts, move it aside and rerun the script. Omarchy is not needed.
 To make Zsh your login shell, run `./arch/setup-zsh.sh --login-shell`, then log
 out and back in before opening a new terminal.
 
-## Artemis wallpaper on plain Hyprland
+## Artemis on plain Arch
 
 Install `swaybg` and use a Hyprland version with Lua config support. Link the
 module into your existing Hyprland config directory:
@@ -50,6 +50,54 @@ from the checkout with Matugen 4.2.0:
 matugen image rice/wallpapers/artemis-ii-moon-venus.jpg --mode dark \
   --source-color-index 0 --json hex --dry-run --include-image-in-json false \
   > rice/themes/artemis.json
+```
+
+### Fuzzel and Hyprland colors
+
+Run `./rice/themes/apply.py` with Python 3 to apply the checked-in Artemis dark
+palette. Rerun it after updating the palette, or pass `--palette PATH` to use
+another Matugen hex JSON export. It generates `fuzzel/matugen-colors.ini` and
+`hypr/matugen-borders.lua` under `${XDG_CONFIG_HOME:-$HOME/.config}` without
+reloading Hyprland.
+
+If `fuzzel/fuzzel.ini` is absent, the script creates it with an include for
+`matugen-colors.ini`. If you already have `fuzzel.ini`, add `include=` followed
+by the absolute path to the generated fragment in its main section. To give
+the palette precedence over your existing `[colors]` entries, put the include
+at the end under `[main]`. Run `fuzzel --check-config` to validate it without
+opening the launcher (tested with Fuzzel 1.15.1).
+
+In `desktop.lua` (or the Lua file that sets your Hyprland borders), add this
+before your `hl.config` call, replacing the two hardcoded border locals. Keep
+your own previous colors as the defaults if they differ:
+
+```lua
+local active_border = "rgb(687372)"
+local inactive_border = "rgba(595959aa)"
+local config_home = os.getenv("XDG_CONFIG_HOME")
+if not config_home or config_home == "" then
+  config_home = os.getenv("HOME") .. "/.config"
+end
+local border_path = config_home .. "/hypr/matugen-borders.lua"
+local file, err, errno = io.open(border_path, "r")
+if file then
+  file:close()
+  local borders = dofile(border_path)
+  active_border = borders.active_border
+  inactive_border = borders.inactive_border
+elseif errno ~= 2 then
+  error(err)
+end
+```
+
+Use those locals for `general.col.active_border` and
+`general.col.inactive_border`, and for `group.col.border_active` and
+`group.col.border_inactive` if you want the same colors on grouped windows.
+Verify before reloading:
+
+```bash
+Hyprland --verify-config --config "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua"
+hyprctl reload
 ```
 
 ## Omarchy on Arch
