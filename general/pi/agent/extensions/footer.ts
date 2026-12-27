@@ -36,6 +36,14 @@ interface Stats {
 	cost: number;
 	cacheHit?: number;
 }
+interface UsageWindow {
+	label: string;
+	resetAt?: number;
+}
+interface ProviderUsage {
+	text: string;
+	windows?: UsageWindow[];
+}
 
 function formatTokens(count: number): string {
 	if (count < 1000) return `${count}`;
@@ -109,20 +117,62 @@ function codexAccountId(accessToken: string): string | undefined {
 	}
 }
 
-function subscriptionUsage(provider: "anthropic" | "openai", payload: unknown): string {
+function resetEpoch(value: unknown): number | undefined {
+	if (typeof value === "number" && Number.isFinite(value) && value > 0) {
+		return value < 1e12 ? value * 1000 : value;
+	}
+	if (typeof value === "string") {
+		const parsed = Date.parse(value);
+		if (Number.isFinite(parsed)) return parsed;
+	}
+	return undefined;
+}
+
+function formatCountdown(ms: number): string {
+	if (ms <= 0) return "now";
+	const totalMinutes = Math.floor(ms / 60_000);
+	if (totalMinutes < 1) return "<1m";
+	const totalHours = Math.floor(totalMinutes / 60);
+	const minutes = totalMinutes % 60;
+	if (totalHours < 24) return minutes === 0 ? `${totalHours}h` : `${totalHours}h ${String(minutes).padStart(2, "0")}m`;
+	const days = Math.floor(totalHours / 24);
+	const hours = totalHours % 24;
+	return hours === 0 ? `${days}d` : `${days}d ${hours}h`;
+}
+
+function subscriptionUsage(provider: "anthropic" | "openai", payload: unknown): ProviderUsage {
 	const root = record(payload);
-	if (!root) return "usage unavailable";
+	if (!root) return { text: "usage unavailable" };
 	if (provider === "anthropic") {
 		const fiveHour = usagePercent(record(root.five_hour)?.utilization);
 		const sevenDay = usagePercent(record(root.seven_day)?.utilization);
-		return fiveHour && sevenDay ? `5h ${fiveHour} · 7d ${sevenDay}` : "usage unavailable";
+		if (!fiveHour || !sevenDay) return { text: "usage unavailable" };
+		const windows: UsageWindow[] = [];
+		const fiveHourReset = resetEpoch(record(root.five_hour)?.resets_at);
+		if (fiveHourReset !== undefined) windows.push({ label: "5h", resetAt: fiveHourReset });
+		const sevenDayReset = resetEpoch(record(root.seven_day)?.resets_at);
+		if (sevenDayReset !== undefined) windows.push({ label: "7d", resetAt: sevenDayReset });
+		return { text: `5h ${fiveHour} · 7d ${sevenDay}`, windows };
 	}
 	const rateLimit = record(root.rate_limit);
-	const primary = usagePercent(record(rateLimit?.primary_window)?.used_percent);
+	const primaryWindow = record(rateLimit?.primary_window);
+	const primary = usagePercent(primaryWindow?.used_percent);
 	const secondaryWindow = rateLimit?.secondary_window;
 	const secondary = secondaryWindow === undefined ? undefined : usagePercent(record(secondaryWindow)?.used_percent);
-	if (!primary || (secondaryWindow !== undefined && !secondary)) return "usage unavailable";
-	return secondary ? `5h ${primary} · 7d ${secondary}` : `5h ${primary}`;
+	if (!primary || (secondaryWindow !== undefined && !secondary)) return { text: "usage unavailable" };
+	const openaiReset = (window: Record<string, unknown> | undefined): number | undefined => {
+		const reset = resetEpoch(window?.reset_at);
+		if (reset !== undefined) return reset;
+		const after = window?.reset_after_seconds;
+		return typeof after === "number" && Number.isFinite(after) ? Date.now() + after * 1000 : undefined;
+	};
+	const windows: UsageWindow[] = [];
+	const primaryReset = openaiReset(primaryWindow);
+	if (primaryReset !== undefined) windows.push({ label: "5h", resetAt: primaryReset });
+	const secondaryRecord = record(secondaryWindow);
+	const secondaryReset = openaiReset(secondaryRecord);
+	if (secondaryReset !== undefined) windows.push({ label: "7d", resetAt: secondaryReset });
+	return { text: secondary ? `5h ${primary} · 7d ${secondary}` : `5h ${primary}`, windows };
 }
 
 function contextLabel(ctx: ExtensionContext, theme: Theme): string {
@@ -142,7 +192,7 @@ export default function (pi: ExtensionAPI) {
 	let usageGeneration = 0;
 	let activeProvider: string | undefined;
 	let usagePendingContext: ExtensionContext | undefined;
-	const usageCache = new Map<string, { text: string; fetchedAt: number }>();
+	const usageCache = new Map<string, { usage: ProviderUsage; fetchedAt: number }>();
 
 	const stats = (ctx: ExtensionContext): Stats => {
 		const sm = ctx.sessionManager;
@@ -157,11 +207,16 @@ export default function (pi: ExtensionAPI) {
 	const providerUsage = (): string => {
 		const provider = activeProvider;
 		if (!provider) return "usage unavailable";
-		if (provider === "openrouter") return usageCache.get(provider)?.text ?? "credits loading";
+		if (provider === "openrouter") return usageCache.get(provider)?.usage.text ?? "credits loading";
 		if (provider === "anthropic" || provider === "openai" || provider === "openai-codex") {
-			return usageCache.get(provider)?.text ?? "usage unavailable";
+			return usageCache.get(provider)?.usage.text ?? "usage unavailable";
 		}
 		return "usage unavailable";
+	};
+
+	const providerWindows = (): UsageWindow[] => {
+		const provider = activeProvider;
+		return provider ? usageCache.get(provider)?.usage.windows ?? [] : [];
 	};
 
 	const refreshProviderUsage = (ctx: ExtensionContext, force = false): void => {
@@ -177,7 +232,7 @@ export default function (pi: ExtensionAPI) {
 		}
 
 		const cachedUsage = usageCache.get(provider);
-		if (cachedUsage) ctx.ui.setStatus(USAGE_STATUS, cachedUsage.text);
+		if (cachedUsage) ctx.ui.setStatus(USAGE_STATUS, cachedUsage.usage.text);
 		else ctx.ui.setStatus(USAGE_STATUS, provider === "openrouter" ? "credits loading" : "usage unavailable");
 		if (cachedUsage && !force && Date.now() - cachedUsage.fetchedAt < USAGE_REFRESH_MS) return;
 		if (usageRequestActive) {
@@ -191,7 +246,7 @@ export default function (pi: ExtensionAPI) {
 		const timeout = setTimeout(() => controller.abort(), 15_000);
 		usageRequest = controller;
 		void (async () => {
-			let text = provider === "openrouter" ? "credits unavailable" : "usage unavailable";
+			let usage: ProviderUsage = { text: provider === "openrouter" ? "credits unavailable" : "usage unavailable" };
 			try {
 				const resolved = (await ctx.modelRegistry.getProviderAuth(provider)) as unknown as {
 					auth?: { apiKey?: string; headers?: Record<string, string> };
@@ -211,7 +266,7 @@ export default function (pi: ExtensionAPI) {
 					const totalUsage = data?.total_usage;
 					if (typeof totalCredits !== "number" || !Number.isFinite(totalCredits) ||
 						typeof totalUsage !== "number" || !Number.isFinite(totalUsage)) throw new Error("Invalid credits response");
-					text = `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left`;
+					usage = { text: `$${Math.max(0, totalCredits - totalUsage).toFixed(2)} credits left` };
 				} else {
 					if (resolved?.source !== "OAuth") throw new Error("Missing OAuth auth");
 					const isAnthropic = provider === "anthropic";
@@ -228,14 +283,14 @@ export default function (pi: ExtensionAPI) {
 					}
 					const response = await fetch(url, { headers, signal: controller.signal });
 					if (!response.ok) throw new Error("Subscription usage request failed");
-					text = subscriptionUsage(isAnthropic ? "anthropic" : "openai", await response.json());
+					usage = subscriptionUsage(isAnthropic ? "anthropic" : "openai", await response.json());
 				}
 			} catch {
-				text = provider === "openrouter" ? "credits unavailable" : "usage unavailable";
+				usage = { text: provider === "openrouter" ? "credits unavailable" : "usage unavailable" };
 			}
 			if (generation === usageGeneration && activeProvider === provider) {
-				usageCache.set(provider, { text, fetchedAt: Date.now() });
-				ctx.ui.setStatus(USAGE_STATUS, text);
+				usageCache.set(provider, { usage, fetchedAt: Date.now() });
+				ctx.ui.setStatus(USAGE_STATUS, usage.text);
 			}
 		})().finally(() => {
 			clearTimeout(timeout);
@@ -272,7 +327,11 @@ export default function (pi: ExtensionAPI) {
 		lines.push(row("window", formatTokens(window)));
 		lines.push(row("auto-compact", autoCompact ? "on" : "off"), "");
 		lines.push(heading("Usage"));
-		lines.push(row(activeProvider ?? "provider", providerUsage()), "");
+		lines.push(row(activeProvider ?? "provider", providerUsage()));
+		for (const w of providerWindows()) {
+			lines.push(row(`${w.label} resets in`, formatCountdown(w.resetAt! - Date.now())));
+		}
+		lines.push("");
 		lines.push(heading("Session totals"));
 		lines.push(row("input", formatTokens(s.input)));
 		lines.push(row("output", formatTokens(s.output)));
@@ -309,13 +368,17 @@ export default function (pi: ExtensionAPI) {
 			// Not awaited: the input loop awaits command handlers, so an open
 			// sidebar would freeze the session.
 			let finish: (() => void) | undefined;
+			let tick: ReturnType<typeof setInterval> | undefined;
 			closeSidebar = () => {
+				if (tick) clearInterval(tick);
+				tick = undefined;
 				finish?.();
 				closeSidebar = undefined;
 			};
 			void ctx.ui.custom<void>(
-				(_tui, theme, _keybindings, done) => {
+				(tui, theme, _keybindings, done) => {
 					finish = done;
+					tick = setInterval(() => tui.requestRender(), 30_000);
 					return {
 						render: (width: number) => box(theme, sidebarLines(ctx, theme), width),
 						invalidate() {},
@@ -326,6 +389,8 @@ export default function (pi: ExtensionAPI) {
 					overlayOptions: { anchor: "top-right", width: SIDEBAR_WIDTH, margin: { top: 1, right: 1 }, nonCapturing: true },
 				},
 			).catch(() => {
+				if (tick) clearInterval(tick);
+				tick = undefined;
 				closeSidebar = undefined;
 			});
 		},
