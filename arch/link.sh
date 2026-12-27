@@ -23,7 +23,8 @@ config=$(realpath -m -- "$config")
 files=(
   hypr/{hyprland,desktop,bindings,apps,artemis}.lua hypr/hyprlock.conf
   quickshell/{BatteryPanel,BatteryRateChart,BatteryRateHistory,BluetoothPanel,GlassColors,GlassSurface,GlassToolTip}.qml
-  quickshell/{HiddenTray,NetworkPanel,Notifications,Spotlight,StatusAction,StatusIndicators,StatusPopover,StatusSymbol,VolumePanel,shell}.qml
+  quickshell/{HiddenTray,NetworkPanel,Notifications,Separator,Spotlight,StatusAction,StatusIndicators}.qml
+  quickshell/{StatusPopover,StatusSymbol,VolumePanel,shell}.qml
   quickshell/volumecontrols/{DSlider.qml,LICENSE}
 )
 source_path() {

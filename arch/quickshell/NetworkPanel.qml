@@ -263,6 +263,11 @@ ColumnLayout {
         text: scanWindow.running ? "Refreshing Wi-Fi networks…" : "No Wi-Fi networks found"
     }
 
+    Separator {
+        glass: paletteGlass
+        visible: panel.networks.length > 0
+    }
+
     Flickable {
         id: networkList
 

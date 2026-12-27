@@ -20,6 +20,8 @@ ColumnLayout {
         output: true
     }
 
+    Separator { glass: paletteGlass }
+
     Text {
         Layout.fillWidth: true
         text: "Application playback"

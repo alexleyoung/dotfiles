@@ -76,6 +76,11 @@ ColumnLayout {
         text: panel.describeEstimate()
     }
 
+    Separator {
+        glass: paletteGlass
+        visible: panel.present
+    }
+
     BatteryRateChart {
         Layout.fillWidth: true
         visible: panel.present

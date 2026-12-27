@@ -114,6 +114,8 @@ PanelWindow {
             }
         }
 
+        Separator { glass: paletteGlass }
+
         Loader {
             Layout.fillWidth: true
             sourceComponent: popover.activePanel

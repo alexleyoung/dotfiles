@@ -219,6 +219,11 @@ while True:
         heightLimit: 168
     }
 
+    Separator {
+        glass: paletteGlass
+        visible: panel.powered
+    }
+
     RowLayout {
         Layout.fillWidth: true
         visible: panel.powered
@@ -288,6 +293,8 @@ while True:
             onClicked: panel.cancelPair()
         }
     }
+
+    Separator { glass: paletteGlass }
 
     RowLayout {
         Layout.fillWidth: true
