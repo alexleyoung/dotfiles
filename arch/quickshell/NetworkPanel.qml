@@ -126,10 +126,6 @@ ColumnLayout {
         feedback = message;
     }
 
-    function signalLabel(strength: real): string {
-        return strength > 0 && strength <= 1 ? `Signal ${Math.round(strength * 100)}%` : "";
-    }
-
     Component.onCompleted: {
         initialized = true;
         scanOnOpen();
@@ -257,9 +253,9 @@ ColumnLayout {
         }
     }
 
-    Detail {
-        text: panel.signalLabel(panel.accessPoint?.signalStrength ?? NaN)
-        visible: text !== ""
+    SignalBars {
+        strength: panel.accessPoint?.signalStrength ?? 0
+        visible: strength > 0
     }
 
     Detail {
@@ -316,8 +312,7 @@ ColumnLayout {
                             return "Open";
                         return panel.pskCapable(modelData.security) ? "Password required" : "Setup required";
                     }
-                    readonly property string details: [status, panel.signalLabel(modelData?.signalStrength ?? NaN)]
-                        .filter(label => label).join(" · ")
+                    readonly property string details: status
 
                     Layout.fillWidth: true
                     visible: modelData !== null
@@ -340,6 +335,11 @@ ColumnLayout {
                             wrapMode: Text.NoWrap
                             elide: Text.ElideRight
                         }
+                    }
+
+                    SignalBars {
+                        strength: networkRow.modelData?.signalStrength ?? 0
+                        visible: strength > 0
                     }
 
                     StatusAction {
@@ -436,6 +436,38 @@ ColumnLayout {
         text: "Advanced setup (nmtui)"
         enabled: panel.backendAvailable
         onClicked: panel.manageRequested()
+    }
+
+    component SignalBars: Row {
+        id: bars
+
+        property real strength: 0
+        readonly property int level: strength > 0 && strength <= 1 ? Math.max(1, Math.round(strength * count)) : 0
+        readonly property int count: 4
+
+        spacing: 2
+        Accessible.role: Accessible.StaticText
+        Accessible.name: level > 0 ? `Signal ${Math.round(strength * 100)}%` : "No signal"
+
+        Repeater {
+            model: bars.count
+
+            delegate: Item {
+                id: bar
+
+                required property int index
+                width: 3
+                height: 12
+
+                Rectangle {
+                    anchors.bottom: parent.bottom
+                    width: parent.width
+                    height: 3 + bar.index * 3
+                    radius: 1
+                    color: bar.index < bars.level ? paletteGlass.muted : Qt.alpha(paletteGlass.muted, 0.3)
+                }
+            }
+        }
     }
 
     component Detail: Text {
