@@ -41,22 +41,6 @@ Row {
     }
 
     StatusSymbol {
-        readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
-        readonly property int connected: (adapter?.devices.values ?? [])
-            .filter(device => (device as BluetoothDevice).connected).length
-        anchors.verticalCenter: parent.verticalCenter
-        theme: root.theme
-        actionable: true
-        active: root.bluetoothActive
-        onActivated: root.bluetoothActivated()
-        available: adapter?.enabled ?? false
-        outline: "M 4 4 L 11.5 11 L 8 14.5 V 1.5 L 11.5 5 L 4 12"
-            + (!available ? " M 2 2 L 14 14" : connected > 0 ? " M 13.5 8 H 14" : "")
-        description: !adapter ? "Bluetooth unavailable" : adapter.state === BluetoothAdapterState.Blocked ? "Bluetooth blocked"
-            : !available ? "Bluetooth off" : connected > 0 ? `Bluetooth · ${connected} connected` : "Bluetooth on"
-    }
-
-    StatusSymbol {
         anchors.verticalCenter: parent.verticalCenter
         theme: root.theme
         readonly property PwNodeAudio audio: root.sink?.audio ?? null
@@ -71,6 +55,31 @@ Row {
                 : " M 10.5 5.5 Q 13 8 10.5 10.5" + (level >= 50 ? " M 12.5 3.5 Q 17 8 12.5 12.5" : ""))
         detail: available && !muted ? `${level}%` : ""
         description: !available ? "Volume unavailable" : muted ? "Volume muted" : `Volume · ${level}%`
+    }
+
+    StatusSymbol {
+        anchors.verticalCenter: parent.verticalCenter
+        theme: root.theme
+        readonly property int count: Quickshell.screens.length
+        outline: "M 1.5 2.5 H 14.5 V 10.5 H 1.5 Z M 8 10.5 V 13.5 M 5 13.5 H 11"
+        detail: count > 1 ? `${count}` : ""
+        description: count === 1 ? "1 display" : `${count} displays`
+    }
+
+    StatusSymbol {
+        readonly property BluetoothAdapter adapter: Bluetooth.defaultAdapter
+        readonly property int connected: (adapter?.devices.values ?? [])
+            .filter(device => (device as BluetoothDevice).connected).length
+        anchors.verticalCenter: parent.verticalCenter
+        theme: root.theme
+        actionable: true
+        active: root.bluetoothActive
+        onActivated: root.bluetoothActivated()
+        available: adapter?.enabled ?? false
+        outline: "M 4 4 L 11.5 11 L 8 14.5 V 1.5 L 11.5 5 L 4 12"
+            + (!available ? " M 2 2 L 14 14" : connected > 0 ? " M 13.5 8 H 14" : "")
+        description: !adapter ? "Bluetooth unavailable" : adapter.state === BluetoothAdapterState.Blocked ? "Bluetooth blocked"
+            : !available ? "Bluetooth off" : connected > 0 ? `Bluetooth · ${connected} connected` : "Bluetooth on"
     }
 
     StatusSymbol {
@@ -111,15 +120,6 @@ Row {
                 return "Network connecting";
             return "Network offline";
         }
-    }
-
-    StatusSymbol {
-        anchors.verticalCenter: parent.verticalCenter
-        theme: root.theme
-        readonly property int count: Quickshell.screens.length
-        outline: "M 1.5 2.5 H 14.5 V 10.5 H 1.5 Z M 8 10.5 V 13.5 M 5 13.5 H 11"
-        detail: count > 1 ? `${count}` : ""
-        description: count === 1 ? "1 display" : `${count} displays`
     }
 
     StatusSymbol {
