@@ -385,7 +385,7 @@ while True:
                                 if (device.pairing)
                                     return "Pairing…";
                                 if (deviceList.forPairing)
-                                    return device.address;
+                                    return "Ready to pair";
                                 switch (device.state) {
                                 case BluetoothDeviceState.Connecting: return "Connecting…";
                                 case BluetoothDeviceState.Disconnecting: return "Disconnecting…";
@@ -403,7 +403,6 @@ while True:
                         glass: paletteGlass
                         text: deviceList.forPairing ? "Pair" : deviceRow.modelData.connected ? "Disconnect" : "Connect"
                         Accessible.name: `${text} ${deviceRow.label}`
-                        Accessible.description: deviceList.forPairing ? deviceRow.modelData.address : ""
                         enabled: deviceList.forPairing ? panel.canPair(deviceRow.modelData) : deviceRow.canConnect
                         onActiveFocusChanged: {
                             if (!activeFocus || !deviceList.viewport)
