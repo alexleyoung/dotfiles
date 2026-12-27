@@ -3,9 +3,11 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Layouts
 import Quickshell.Services.UPower
+import "theme" as Theme
 
 ColumnLayout {
     id: panel
+    required property Theme.Palette theme
 
     required property UPowerDevice device
     required property BatteryRateHistory rateHistory
@@ -18,7 +20,7 @@ ColumnLayout {
 
     spacing: 6
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: panel.theme }
 
     function describeState(): string {
         switch (batteryState) {

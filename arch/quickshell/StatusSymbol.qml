@@ -92,7 +92,7 @@ Item {
         onTriggered: symbol.tipReady = true
     }
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: symbol.theme }
 
     PopupWindow {
         id: tip

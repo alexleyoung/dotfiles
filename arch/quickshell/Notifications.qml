@@ -8,9 +8,11 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Services.Notifications
 import Quickshell.Wayland
+import "theme" as Theme
 
 Scope {
     id: root
+    required property Theme.Palette theme
 
     readonly property int unreadCount: entries.filter(entry => entry.unread).length
     readonly property alias historyWindow: panel
@@ -84,7 +86,7 @@ Scope {
             entry.discard();
     }
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: root.theme }
 
     NotificationServer {
         keepOnReload: false
@@ -372,6 +374,7 @@ Scope {
         hoverEnabled: true
         Accessible.name: text
         GlassToolTip {
+            theme: root.theme
             visible: button.iconOnly && button.hovered
             text: button.text
         }

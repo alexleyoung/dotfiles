@@ -7,9 +7,11 @@ import QtQuick.Shapes
 import Quickshell
 import Quickshell.Hyprland
 import Quickshell.Wayland
+import "theme" as Theme
 
 PanelWindow {
     id: launcher
+    required property Theme.Palette theme
 
     signal opening()
 
@@ -114,7 +116,7 @@ PanelWindow {
     WlrLayershell.keyboardFocus: WlrKeyboardFocus.OnDemand
     color: "transparent"
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: launcher.theme }
 
     GlassSurface {
         anchors.fill: parent

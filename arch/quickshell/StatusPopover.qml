@@ -5,9 +5,11 @@ import QtQuick.Layouts
 import QtQuick.Shapes
 import Quickshell
 import Quickshell.Wayland
+import "theme" as Theme
 
 PanelWindow {
     id: popover
+    required property Theme.Palette theme
 
     required property PanelWindow bar
     readonly property Component activePanel: selection.panel
@@ -48,7 +50,7 @@ PanelWindow {
     implicitWidth: screen ? Math.min(320, Math.max(1, screen.width - 16)) : 320
     implicitHeight: body.implicitHeight + 24
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: popover.theme }
 
     GlassSurface {
         anchors.fill: parent

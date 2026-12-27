@@ -5,9 +5,11 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell.Bluetooth
 import Quickshell.Io
+import "theme" as Theme
 
 ColumnLayout {
     id: panel
+    required property Theme.Palette theme
 
     signal pairingRequested()
 
@@ -118,7 +120,7 @@ ColumnLayout {
         startScan();
     }
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: panel.theme }
 
     // Quickshell exposes the shared Discovering flag, not a menu-owned session.
     // A separate D-Bus connection lets BlueZ release only our session on exit.

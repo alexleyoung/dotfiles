@@ -5,9 +5,11 @@ import QtQuick.Controls.Basic
 import Quickshell
 import Quickshell.Services.SystemTray
 import Quickshell.Widgets
+import "theme" as Theme
 
 PopupWindow {
     id: tray
+    required property Theme.Palette theme
 
     required property Item chevron
     property list<PopupWindow> contextMenus: []
@@ -54,7 +56,7 @@ PopupWindow {
             closeContextMenus(0);
     }
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: tray.theme }
 
     // Own these surfaces so they can share the tray's compositor grab, including submenus.
     Component {
@@ -218,6 +220,7 @@ PopupWindow {
                     Accessible.role: Accessible.Button
                     Accessible.name: cell.label
                     GlassToolTip {
+                        theme: tray.theme
                         visible: hit.containsMouse && !hit.pressed && tray.contextMenus.length === 0
                         text: cell.label
                     }

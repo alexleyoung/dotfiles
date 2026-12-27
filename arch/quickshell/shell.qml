@@ -98,6 +98,7 @@ ShellRoot {
 
     Spotlight {
         id: spotlight
+        theme: artemis
         onOpening: {
             statusPopover.close();
             hiddenTray.visible = false;
@@ -114,6 +115,7 @@ ShellRoot {
 
     Notifications {
         id: notifications
+        theme: artemis
         onOpening: {
             spotlight.dismiss();
             statusPopover.close();
@@ -123,6 +125,7 @@ ShellRoot {
 
     StatusPopover {
         id: statusPopover
+        theme: artemis
         bar: panel
         onOpening: {
             spotlight.dismiss();
@@ -133,12 +136,13 @@ ShellRoot {
 
     Component {
         id: volumePanel
-        VolumePanel { sink: statuses.sink }
+        VolumePanel { theme: artemis; sink: statuses.sink }
     }
 
     Component {
         id: batteryPanel
         BatteryPanel {
+            theme: artemis
             device: statuses.battery
             rateHistory: statuses.batteryRateHistory
         }
@@ -147,6 +151,7 @@ ShellRoot {
     Component {
         id: networkPanel
         NetworkPanel {
+            theme: artemis
             onManageRequested: {
                 statusPopover.close();
                 Quickshell.execDetached(["foot", "nmtui"]);
@@ -157,6 +162,7 @@ ShellRoot {
     Component {
         id: bluetoothPanel
         BluetoothPanel {
+            theme: artemis
             onPairingRequested: {
                 statusPopover.close();
                 Quickshell.execDetached(["foot", "bluetoothctl"]);
@@ -353,6 +359,7 @@ ShellRoot {
                     hoverEnabled: true
                     Accessible.name: hiddenTray.visible ? "Hide tray icons" : "Show hidden tray icons"
                     GlassToolTip {
+                        theme: artemis
                         visible: trayButton.hovered && !hiddenTray.visible
                         text: trayButton.Accessible.name
                     }

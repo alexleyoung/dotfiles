@@ -5,15 +5,17 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell.Services.Pipewire
 import "volumecontrols" as VolumeControls
+import "theme" as Theme
 
 ColumnLayout {
     id: panel
+    required property Theme.Palette theme
 
     required property PwNode sink
 
     spacing: 8
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: panel.theme }
 
     AudioRow {
         node: panel.sink

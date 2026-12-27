@@ -1,39 +1,43 @@
 import QtQuick
+import "theme" as Theme
 
 QtObject {
-    readonly property color text: "#f4f8fc"
-    readonly property color muted: "#e7eff6"
-    readonly property color accent: "#e3f1ff"
-    readonly property color critical: "#ffe3df"
-    readonly property color criticalEdge: "#ffc3bc"
-    readonly property color focus: "#d1eaff"
-    readonly property color textSelection: "#496884"
+    required property Theme.Palette theme
 
-    // The body tint carries the contrast independently of the wallpaper or theme.
-    readonly property color panelLight: "#bf233648"
-    readonly property color panelMid: "#bf223546"
-    readonly property color panelBase: "#c41f3040"
-    readonly property color tooltipBase: "#e52a3c4c"
-    readonly property color cardLight: "#3d536e85"
-    readonly property color cardBase: "#33506478"
-    readonly property color recessLight: "#3141576d"
-    readonly property color recessBase: "#49203141"
-    readonly property color controlLight: "#535c758d"
-    readonly property color controlBase: "#3c49637a"
-    readonly property color hoverLight: "#66566d83"
-    readonly property color hoverBase: "#4c57738b"
-    readonly property color activeLight: "#79546c84"
-    readonly property color activeBase: "#6245637e"
+    readonly property color text: theme.text
+    readonly property color muted: theme.muted
+    readonly property color accent: theme.accent
+    readonly property color critical: theme.critical
+    readonly property color criticalEdge: Qt.alpha(theme.critical, 0.75)
+    readonly property color focus: theme.accent
+    readonly property color textSelection: Qt.alpha(theme.accent, 0.55)
 
-    readonly property color pearl: "#deedf5fa"
-    readonly property color pearlShade: "#72bbcfdd"
-    readonly property color pearlReturn: "#9bdee9f1"
-    readonly property color quietEdge: "#38c3d7e6"
+    // Translucent body tints: the palette supplies the hue and these alphas
+    // keep the glass reading over any wallpaper.
+    readonly property color panelLight: Qt.alpha(Qt.tint(theme.panel, Qt.alpha(theme.accent, 0.10)), 0.75)
+    readonly property color panelMid: Qt.alpha(Qt.tint(theme.panel, Qt.alpha(theme.accent, 0.06)), 0.75)
+    readonly property color panelBase: Qt.alpha(theme.panel, 0.77)
+    readonly property color tooltipBase: Qt.alpha(theme.panel, 0.90)
+    readonly property color cardLight: Qt.alpha(Qt.tint(theme.card, Qt.alpha(theme.accent, 0.08)), 0.24)
+    readonly property color cardBase: Qt.alpha(theme.card, 0.20)
+    readonly property color recessLight: Qt.alpha(Qt.tint(theme.surface, Qt.alpha(theme.accent, 0.05)), 0.19)
+    readonly property color recessBase: Qt.alpha(theme.surface, 0.29)
+    readonly property color controlLight: Qt.alpha(Qt.tint(theme.control, Qt.alpha(theme.accent, 0.12)), 0.33)
+    readonly property color controlBase: Qt.alpha(theme.control, 0.24)
+    readonly property color hoverLight: Qt.alpha(Qt.tint(theme.hover, Qt.alpha(theme.accent, 0.14)), 0.40)
+    readonly property color hoverBase: Qt.alpha(theme.hover, 0.30)
+    readonly property color activeLight: Qt.alpha(Qt.tint(theme.accent, Qt.alpha(theme.control, 0.45)), 0.48)
+    readonly property color activeBase: Qt.alpha(Qt.tint(theme.accent, Qt.alpha(theme.control, 0.35)), 0.38)
 
-    readonly property color plotLine: "#c4e2fc"
-    readonly property color plotFill: "#7883b2df"
-    readonly property color track: "#58354d63"
-    readonly property color trackSheen: "#477b99b3"
-    readonly property color meterFill: "#a88eafcf"
-    readonly property color thumb: "#dcecf9"
+    readonly property color pearl: Qt.alpha(theme.text, 0.87)
+    readonly property color pearlShade: Qt.alpha(theme.muted, 0.45)
+    readonly property color pearlReturn: Qt.alpha(theme.text, 0.61)
+    readonly property color quietEdge: Qt.alpha(theme.muted, 0.22)
+
+    readonly property color plotLine: theme.accent
+    readonly property color plotFill: Qt.alpha(theme.accent, 0.47)
+    readonly property color track: Qt.alpha(theme.edge, 0.55)
+    readonly property color trackSheen: Qt.alpha(theme.muted, 0.28)
+    readonly property color meterFill: Qt.alpha(theme.accent, 0.66)
+    readonly property color thumb: theme.accentText
 }

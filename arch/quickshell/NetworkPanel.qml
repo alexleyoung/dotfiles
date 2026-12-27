@@ -5,9 +5,11 @@ import QtQuick.Controls.Basic
 import QtQuick.Layouts
 import Quickshell
 import Quickshell.Networking
+import "theme" as Theme
 
 ColumnLayout {
     id: panel
+    required property Theme.Palette theme
 
     signal manageRequested()
 
@@ -198,7 +200,7 @@ ColumnLayout {
         }
     }
 
-    GlassColors { id: paletteGlass }
+    GlassColors { id: paletteGlass; theme: panel.theme }
 
     Detail {
         color: paletteGlass.text
