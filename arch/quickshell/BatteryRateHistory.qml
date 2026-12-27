@@ -5,10 +5,10 @@ Timer {
 
     required property int direction
     required property real watts
-    readonly property int windowMs: 8 * 60 * 1000
+    readonly property int windowMs: 3 * 60 * 60 * 1000
     readonly property var samples: buffer.samples
 
-    interval: 15000
+    interval: 30000
     repeat: true
     triggeredOnStart: true
     running: direction !== 0 && Number.isFinite(watts) && watts > 0
