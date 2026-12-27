@@ -21,7 +21,13 @@ ColumnLayout {
         .filter(device => device.paired || device.connected)
     readonly property list<BluetoothDevice> unpaired: showUnpaired && powered ? allDevices
         .filter(device => !device.paired && !device.connected && !device.blocked)
-        .sort((a, b) => (a.name || a.deviceName).localeCompare(b.name || b.deviceName)) : []
+        .sort((a, b) => {
+            const aName = friendlyName(a);
+            const bName = friendlyName(b);
+            if (!aName !== !bName)
+                return aName ? -1 : 1;
+            return aName.localeCompare(bName) || a.address.localeCompare(b.address);
+        }) : []
     readonly property int unpairedLimit: 24
     readonly property bool pairingBusy: pairPath !== "" || allDevices.some(device => device.pairing)
     readonly property BluetoothDevice pairingDevice: pairPath
@@ -36,6 +42,17 @@ ColumnLayout {
     property bool pairFailed: false
 
     spacing: 8
+
+    // BlueZ aliases a device to its dashed address until it reports a name.
+    function friendlyName(device: BluetoothDevice): string {
+        if (!device)
+            return "";
+        const reported = device.deviceName?.trim();
+        if (reported)
+            return reported;
+        const alias = device.name?.trim();
+        return alias && alias !== device.address?.split(":").join("-") ? alias : "";
+    }
 
     function startScan(): void {
         if (!visible || !powered || scanRequested || discovery.running)
@@ -332,7 +349,7 @@ while True:
                         || modelData.state === BluetoothDeviceState.Disconnecting
                     readonly property bool canConnect: panel.powered && !busy
                         && (modelData.connected || (modelData.paired && !modelData.blocked))
-                    readonly property string label: modelData.name || modelData.deviceName || "Bluetooth device"
+                    readonly property string label: panel.friendlyName(modelData) || "Unknown device"
 
                     Layout.fillWidth: true
                     spacing: 8
