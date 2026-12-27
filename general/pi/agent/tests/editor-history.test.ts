@@ -114,14 +114,14 @@ test("readHistory caps at 100", () => {
 });
 
 test("constructing with a seed populates history", () => {
-	const editor = new mod.HistoryEditor({}, {}, {}, ["one", "two"], path.join(dir, "seed.json")) as any;
+	const editor = mod.withHistory(new FakeEditor(), ["one", "two"], path.join(dir, "seed.json")) as any;
 	expect(editor.history).toEqual(["one", "two"]);
 	expect(editor.historyIndex).toBe(-1);
 });
 
 test("clear key with a non-empty editor adds the draft and delegates", () => {
 	const file = path.join(dir, "clear.json");
-	const editor = new mod.HistoryEditor({}, {}, {}, [], file) as any;
+	const editor = mod.withHistory(new FakeEditor(), [], file) as any;
 	editor.setText("draft prompt");
 	editor.handleInput("\x03");
 	expect(editor.history).toEqual(["draft prompt"]);
@@ -131,7 +131,7 @@ test("clear key with a non-empty editor adds the draft and delegates", () => {
 
 test("clear key with an empty editor just delegates", () => {
 	const file = path.join(dir, "empty.json");
-	const editor = new mod.HistoryEditor({}, {}, {}, [], file) as any;
+	const editor = mod.withHistory(new FakeEditor(), [], file) as any;
 	editor.setText("   ");
 	editor.handleInput("\x03");
 	expect(editor.history).toEqual([]);
@@ -140,7 +140,7 @@ test("clear key with an empty editor just delegates", () => {
 
 test("addToHistory writes the file", () => {
 	const file = path.join(dir, "submit.json");
-	const editor = new mod.HistoryEditor({}, {}, {}, [], file) as any;
+	const editor = mod.withHistory(new FakeEditor(), [], file) as any;
 	editor.addToHistory("from submit");
 	expect(editor.history).toEqual(["from submit"]);
 	expect(JSON.parse(fs.readFileSync(file, "utf8"))).toEqual(["from submit"]);

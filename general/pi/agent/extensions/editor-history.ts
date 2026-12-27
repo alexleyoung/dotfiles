@@ -83,29 +83,41 @@ export function mergeHistory(stored: string[], transcript: string[]): string[] {
 	return merged.slice(0, MAX_HISTORY);
 }
 
-export class HistoryEditor extends CustomEditor {
-	private readonly file: string;
+interface HistoryEditorLike {
+	history?: string[];
+	historyIndex?: number;
+	getText(): string;
+	addToHistory(t: string): void;
+	handleInput(d: string): void;
+	keybindings?: { matches(data: string, action: string): boolean };
+}
 
-	constructor(tui: any, theme: any, keybindings: any, seed: string[], file: string) {
-		super(tui, theme, keybindings);
-		this.file = file;
-		const self = this as any;
-		self.history = [...seed];
-		self.historyIndex = -1;
-	}
+/**
+ * Decorate an existing editor instance with prompt history instead of
+ * replacing it, so editors installed by other extensions keep working.
+ * Returns the same instance. Pi's editor component slot holds a single
+ * factory with no chaining, so whoever calls setEditorComponent last wins.
+ */
+export function withHistory<T extends HistoryEditorLike>(base: T, seed: string[], file: string): T {
+	const editor = base as any;
+	editor.history = [...seed];
+	editor.historyIndex = -1;
 
-	addToHistory(text: string): void {
-		super.addToHistory(text);
-		writeHistory(this.file, (this as any).history);
-	}
+	const originalAddToHistory = base.addToHistory.bind(base);
+	editor.addToHistory = (text: string) => {
+		originalAddToHistory(text);
+		writeHistory(file, editor.history ?? []);
+	};
 
-	handleInput(data: string): void {
-		const self = this as any;
-		if (self.keybindings.matches(data, "app.clear") && this.getText().trim() !== "") {
-			this.addToHistory(this.getText());
+	const originalHandleInput = base.handleInput.bind(base);
+	editor.handleInput = (data: string) => {
+		if (base.keybindings?.matches(data, "app.clear") && base.getText().trim() !== "") {
+			base.addToHistory(base.getText());
 		}
-		super.handleInput(data);
-	}
+		originalHandleInput(data);
+	};
+
+	return base;
 }
 
 export default function (pi: ExtensionAPI) {
@@ -114,8 +126,18 @@ export default function (pi: ExtensionAPI) {
 		const file = historyFilePath(ctx.sessionManager.getSessionId());
 		const seed = mergeHistory(readHistory(file), userPromptTexts(ctx.sessionManager.buildContextEntries()));
 		writeHistory(file, seed);
-		ctx.ui.setEditorComponent(
-			(tui, theme, keybindings) => new HistoryEditor(tui, theme, keybindings, seed, file),
-		);
+		const install = () => {
+			// setEditorComponent is last-writer-wins with no chaining, so defer until
+			// every extension's session_start has run and then wrap the final factory.
+			const previous = ctx.ui.getEditorComponent();
+			ctx.ui.setEditorComponent((tui, theme, keybindings) =>
+				withHistory(
+					previous ? previous(tui, theme, keybindings) : new CustomEditor(tui, theme, keybindings),
+					seed,
+					file,
+				),
+			);
+		};
+		setTimeout(install, 0);
 	});
 }
