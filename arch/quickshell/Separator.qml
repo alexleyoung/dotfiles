@@ -10,5 +10,5 @@ Rectangle {
 
     implicitHeight: 1
     Layout.fillWidth: true
-    color: Qt.alpha(glass.rim, 0.6)
+    color: glass.quietEdge
 }
