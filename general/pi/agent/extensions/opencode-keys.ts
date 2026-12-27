@@ -21,9 +21,8 @@
  *   puts that message back in the editor. /redo returns to where the last
  *   undo started, until a new prompt is sent.
  *
- * Built-in /model and /reload are dispatched before extension commands, so
- * they are intercepted at the editor's submit callback rather than
- * re-registered.
+ * Built-in /model, /reload and /compact are dispatched before extension
+ * commands, so the editor intercepts them rather than re-registering them.
  */
 
 import * as fs from "node:fs";
@@ -57,6 +56,7 @@ const LEADER_TIMEOUT_MS = 2000;
 const MAX_VISIBLE_ROWS = 14;
 const FALLBACK_COOLDOWN_MS = 30 * 60 * 1000;
 const FALLBACK_ENTRY_TYPE = "budget-fallback";
+const QUEUED_COMPACT_COMMAND = "opencode-compact-queued";
 
 const modelKey = (model: { provider: string; id: string }) => `${model.provider}/${model.id}`;
 
@@ -338,6 +338,7 @@ interface EditorHooks {
 	openModelPicker(query?: string): void;
 	cycleFavorite(direction: 1 | -1): boolean;
 	setLeaderStatus(active: boolean): void;
+	queueCompact(instructions: string): void;
 }
 
 const LEADER_COMMANDS: Partial<Record<KeyId, string>> = {
@@ -392,7 +393,19 @@ class OpencodeEditor extends CustomEditor {
 			this.hostSubmit?.(`/reload-all${trimmed.slice("/reload".length)}`);
 			return;
 		}
-		this.hostSubmit?.(text);
+		if (!this.routeCompact(trimmed)) this.hostSubmit?.(text);
+	}
+
+	private routeCompact(text: string): boolean {
+		if (!/^\/compact(?:\s|$)/.test(text)) return false;
+		this.hooks.queueCompact(text.slice("/compact".length).trim());
+		return true;
+	}
+
+	private submitCompactFollowUp(): boolean {
+		if (!this.routeCompact(this.getExpandedText().trim())) return false;
+		this.setText("");
+		return true;
 	}
 
 	private armLeader(): void {
@@ -411,13 +424,15 @@ class OpencodeEditor extends CustomEditor {
 	private runLeader(data: string): boolean {
 		for (const [key, command] of Object.entries(LEADER_COMMANDS) as Array<[KeyId, string]>) {
 			if (matchesKey(data, key)) {
-				this.hostSubmit?.(command);
+				if (!this.routeCompact(command)) this.hostSubmit?.(command);
 				return true;
 			}
 		}
 		for (const [key, action] of Object.entries(LEADER_ACTIONS) as Array<[KeyId, AppAction]>) {
 			if (matchesKey(data, key)) {
-				this.actionHandlers.get(action)?.();
+				if (action !== "app.message.followUp" || !this.submitCompactFollowUp()) {
+					this.actionHandlers.get(action)?.();
+				}
 				return true;
 			}
 		}
@@ -450,6 +465,19 @@ class OpencodeEditor extends CustomEditor {
 		}
 		if (this.kb.matches(data, "app.model.cycleForward") && this.hooks.cycleFavorite(1)) return;
 		if (this.kb.matches(data, "app.model.cycleBackward") && this.hooks.cycleFavorite(-1)) return;
+		const followUp = this.actionHandlers.get("app.message.followUp");
+		if (followUp && this.kb.matches(data, "app.message.followUp")) {
+			// Let CustomEditor resolve autocomplete before checking the command.
+			this.actionHandlers.set("app.message.followUp", () => {
+				if (!this.submitCompactFollowUp()) followUp();
+			});
+			try {
+				super.handleInput(data);
+			} finally {
+				this.actionHandlers.set("app.message.followUp", followUp);
+			}
+			return;
+		}
 		super.handleInput(data);
 	}
 }
@@ -459,6 +487,13 @@ export default function (pi: ExtensionAPI) {
 	let pickerOpen = false;
 	const redoStack: string[] = [];
 	let lastUndoPrefill: string | undefined;
+	let manualCompact: { started: boolean } | undefined;
+
+	const cancelQueuedCompact = (ctx: ExtensionContext) => {
+		if (!manualCompact || manualCompact.started) return;
+		manualCompact = undefined;
+		ctx.ui.notify("Queued compaction cancelled", "info");
+	};
 
 	type FallbackState = { primary: string; backup: string; until: number; reason: string };
 	let fallbackState: FallbackState | undefined;
@@ -666,6 +701,8 @@ export default function (pi: ExtensionAPI) {
 					openModelPicker: (query) => void openModelPicker(query),
 					cycleFavorite,
 					setLeaderStatus: (active) => ctx.ui.setStatus("opencode-leader", active ? "ctrl+x …" : undefined),
+					queueCompact: (instructions) =>
+						pi.sendUserMessage(`/${QUEUED_COMPACT_COMMAND} ${instructions}`, { expandPromptTemplates: true }),
 				}),
 		);
 	});
@@ -755,7 +792,8 @@ export default function (pi: ExtensionAPI) {
 		};
 	});
 
-	pi.on("agent_settled", (_event, ctx) => {
+	pi.on("agent_settled", (event, ctx) => {
+		if (event.aborted) cancelQueuedCompact(ctx);
 		ctxRef = ctx;
 		if (restorePending || (fallbackState && fallbackState.until <= Date.now())) void attemptRestore();
 	});
@@ -766,7 +804,11 @@ export default function (pi: ExtensionAPI) {
 		cancelFallback();
 	});
 
+	pi.on("session_before_switch", (_event, ctx) => cancelQueuedCompact(ctx));
+	pi.on("session_before_fork", (_event, ctx) => cancelQueuedCompact(ctx));
+
 	pi.on("session_shutdown", () => {
+		manualCompact = undefined;
 		clearRestoreTimer();
 		restorePending = false;
 		pendingContinuationId = undefined;
@@ -775,6 +817,36 @@ export default function (pi: ExtensionAPI) {
 
 	pi.on("agent_start", () => {
 		redoStack.length = 0;
+	});
+
+	pi.registerCommand(QUEUED_COMPACT_COMMAND, {
+		description: "Compact after the current work finishes",
+		handler: async (args, ctx) => {
+			if (manualCompact) {
+				ctx.ui.notify("Manual compaction is already queued or running", "info");
+				return;
+			}
+			const request = { started: false };
+			manualCompact = request;
+			try {
+				if (!ctx.isIdle()) ctx.ui.notify("Compaction queued until current work finishes", "info");
+				do {
+					await ctx.waitForIdle();
+					if (manualCompact !== request) return;
+				} while (!ctx.isIdle());
+				request.started = true;
+				await new Promise<void>((resolve) => {
+					ctx.compact({
+						customInstructions: args.trim() || undefined,
+						// The TUI already reports the result of manual compaction.
+						onComplete: () => resolve(),
+						onError: () => resolve(),
+					});
+				});
+			} finally {
+				if (manualCompact === request) manualCompact = undefined;
+			}
+		},
 	});
 
 	pi.registerCommand("undo", {
