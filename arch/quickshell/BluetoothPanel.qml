@@ -101,10 +101,13 @@ ColumnLayout {
         pairFailed = false;
     }
 
-    onVisibleChanged: if (!visible) resetDiscovery()
+    onVisibleChanged: visible ? startScan() : resetDiscovery()
+    Component.onCompleted: startScan()
     Component.onDestruction: resetDiscovery()
     onPoweredChanged: {
-        if (!powered) {
+        if (powered) {
+            startScan();
+        } else {
             resetDiscovery();
             clearPairStatus();
         }
@@ -112,6 +115,7 @@ ColumnLayout {
     onAdapterChanged: {
         resetDiscovery();
         clearPairStatus();
+        startScan();
     }
 
     GlassColors { id: paletteGlass }
@@ -256,10 +260,8 @@ while True:
                 return "Could not start scanning. Try again or open bluetoothctl.";
             if (panel.scanRequested)
                 return panel.scanReady ? "Scanning…" : "Starting scan…";
-            if (!panel.showUnpaired)
-                return "Put your device in pairing mode, then scan.";
             if (panel.unpaired.length === 0)
-                return "No unpaired devices found. Check pairing mode and scan again.";
+                return "No unpaired devices found.";
             if (panel.unpaired.length > panel.unpairedLimit)
                 return `Showing ${panel.unpairedLimit} of ${panel.unpaired.length} unpaired devices.`;
             return "Scan stopped. Select a device to pair.";
