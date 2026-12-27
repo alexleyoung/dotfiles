@@ -345,7 +345,7 @@ ShellRoot {
 
                 anchors.right: parent.right
                 height: panel.rowHeight
-                spacing: 5
+                spacing: 2
 
                 Button {
                     id: trayButton
@@ -438,7 +438,7 @@ ShellRoot {
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, Math.max(0, statusRow.availableWidth - trayButton.width - statusRow.spacing))
                     height: panel.segmentHeight
-                    horizontalPadding: 9
+                    horizontalPadding: 5
                     hoverEnabled: true
                     text: Qt.formatDateTime(clock.date, "ddd MMM d  h:mm AP")
                     Accessible.name: `${text}, Notification Center`
