@@ -319,14 +319,14 @@ ShellRoot {
 
                     anchors.verticalCenter: parent.verticalCenter
                     width: Math.min(implicitWidth, 160, Math.max(0, workspaceRow.width - frame.workspaceReserve - workspaceRow.spacing))
-                    visible: width > 0
+                    visible: text.length > 0 && width > 0
                     color: artemis.muted
                     elide: Text.ElideRight
                     text: {
                         const window = Hyprland.activeToplevel;
                         // Hyprland.activeToplevel can retain the previous window when focus clears.
                         if (!window || window.wayland?.activated === false)
-                            return "No active window";
+                            return "";
 
                         const appId = window.wayland?.appId || window.lastIpcObject["class"] || window.lastIpcObject.initialClass;
                         if (appId)
