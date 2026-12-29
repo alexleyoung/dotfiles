@@ -22,7 +22,7 @@ config=$(realpath -m -- "$config")
 
 files=(
   hypr/{hyprland,desktop,bindings,apps,artemis,workspace_restore}.lua
-  hypr/{hyprlock,hypridle}.conf hypr/lock.sh hypr/staged-fade/hyprlock.conf hypr/artemis-wallpaper.jpg
+  hypr/{hyprlock,hypridle}.conf hypr/{lock,lock-battery}.sh hypr/staged-fade/hyprlock.conf hypr/artemis-wallpaper.jpg
   quickshell/{BatteryPanel,BatteryRateChart,BatteryRateHistory,BluetoothPanel,GlassColors,GlassSurface,GlassToolTip}.qml
   quickshell/{HiddenTray,NetworkPanel,Notifications,Separator,Spotlight,StatusAction,StatusIndicators}.qml
   quickshell/{StatusPopover,StatusSymbol,VolumePanel,shell}.qml
