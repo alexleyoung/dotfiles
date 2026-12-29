@@ -2,7 +2,7 @@
 
 ## Desktop on plain Arch
 
-- `arch/hypr/` holds the Hyprland Lua config and Hyprlock config.
+- `arch/hypr/` holds the Hyprland, Hyprlock, and Hypridle configs.
 - `arch/quickshell/` holds the panel, Spotlight launcher, notifications, and the MIT-licensed volume slider.
 - `rice/` holds the shared Artemis wallpaper, its Hyprland module, and the palette renderer.
 - `arch/kitty/kitty.conf` is optional and is not linked by the desktop setup. Shell and editor setup are separate.
@@ -38,9 +38,21 @@ exists, make sure its `[main]` section includes the generated fragment by its
 absolute path. Put the include after any existing color settings to give the
 palette precedence. Rerun the renderer after changing the palette, or use
 `--palette PATH` to apply another Matugen hex JSON export. Hyprland starts
-Quickshell and sets the wallpaper on login. If the checkout is not at
-`~/dev/dotfiles`, set `DOTFILES_DIR` to its absolute path in the environment
-that launches Hyprland so `swaybg` can find the wallpaper.
+Quickshell and sets the wallpaper on login. Hyprland and Hyprlock use the
+same wallpaper link.
+
+Hyprland also reopens Rex Rune, Chromium, and Vesktop on their last-used
+workspaces. Install the apps you want to reopen. Their workspace assignments
+live in `${XDG_STATE_HOME:-$HOME/.local/state}/hyprland/app-workspaces.tsv`;
+this doesn't restore running commands or browser tabs.
+
+Install Hypridle to lock before suspend, and use `fprintd` to enroll a
+fingerprint for Hyprlock if your reader is supported. Password unlock still
+works. For tap-to-suspend and hold-to-shut-down, install
+`arch/systemd/logind.conf.d/60-power-button.conf` in
+`/etc/systemd/logind.conf.d/` and reload `systemd-logind.service`. Before
+using the button, check that `systemd-inhibit --list` shows Hypridle with a
+`sleep` delay inhibitor.
 
 To check the linked config without launching or reloading the desktop:
 

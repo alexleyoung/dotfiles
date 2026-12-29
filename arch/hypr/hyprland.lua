@@ -8,6 +8,9 @@ end
 require("./apps.lua")(nested)
 
 if not nested then
+  hl.on("hyprland.start", function()
+    hl.exec_cmd("exec hypridle")
+  end)
   require("./artemis.lua")
   for _, namespace in ipairs({
     "standalone-status-popover",

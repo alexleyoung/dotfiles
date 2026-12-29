@@ -52,6 +52,10 @@ return function(nested)
   command("SUPER + SHIFT + T", "Activity (btop) in Rex Rune", rex .. " --app-id=local.activity --title=Activity -e /usr/bin/btop")
   -- The current /usr/bin/chromium wrapper loads live desktop flags.
   local browser = "/usr/lib/chromium/chromium --ozone-platform=wayland"
+  -- Keep existing installs usable until the linker installs the restore module.
+  if package.searchpath("workspace_restore", package.path) then
+    require("workspace_restore")(rex, browser)
+  end
   for _, key in ipairs({ "SUPER + W", "SUPER + SHIFT + B", "SUPER + SHIFT + RETURN" }) do
     command(key, "Chromium", browser)
   end

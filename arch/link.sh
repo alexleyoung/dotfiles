@@ -21,18 +21,19 @@ config=$(realpath -m -- "$config")
 [[ $config != "$repo" && $config != "$repo/"* ]] || fail "config directory is inside the checkout: $config"
 
 files=(
-  hypr/{hyprland,desktop,bindings,apps,artemis}.lua hypr/hyprlock.conf
+  hypr/{hyprland,desktop,bindings,apps,artemis,workspace_restore}.lua
+  hypr/{hyprlock,hypridle}.conf hypr/artemis-wallpaper.jpg
   quickshell/{BatteryPanel,BatteryRateChart,BatteryRateHistory,BluetoothPanel,GlassColors,GlassSurface,GlassToolTip}.qml
   quickshell/{HiddenTray,NetworkPanel,Notifications,Separator,Spotlight,StatusAction,StatusIndicators}.qml
   quickshell/{StatusPopover,StatusSymbol,VolumePanel,shell}.qml
   quickshell/volumecontrols/{DSlider.qml,LICENSE}
 )
 source_path() {
-  if [[ $1 == hypr/artemis.lua ]]; then
-    printf '%s\n' "$repo/rice/hypr/artemis.lua"
-  else
-    printf '%s\n' "$arch/$1"
-  fi
+  case $1 in
+    hypr/artemis.lua) printf '%s\n' "$repo/rice/hypr/artemis.lua" ;;
+    hypr/artemis-wallpaper.jpg) printf '%s\n' "$repo/rice/wallpapers/artemis-ii-moon-venus.jpg" ;;
+    *) printf '%s\n' "$arch/$1" ;;
+  esac
 }
 
 # The theme renderer also needs real directories for its local outputs.
