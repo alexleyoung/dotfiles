@@ -1,0 +1,56 @@
+diff --git a/src/renderer/Renderer.cpp b/src/renderer/Renderer.cpp
+index 6611c1b..f4daff9 100644
+--- a/src/renderer/Renderer.cpp
++++ b/src/renderer/Renderer.cpp
+@@ -198,7 +198,11 @@ CRenderer::CRenderer() {
+     g_pAnimationManager->createAnimation(0.f, opacity, g_pConfigManager->m_AnimationTree.getConfig("fadeIn"));
+ }
+
+-//
++static float easeFadeStage(float progress) {
++    const float T = std::clamp(progress, 0.F, 1.F);
++    return T * T * (3.F - 2.F * T);
++}
++
+ CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf) {
+     projection = Mat3x3::outputProjection(surf.size, HYPRUTILS_TRANSFORM_NORMAL);
+
+@@ -209,23 +213,28 @@ CRenderer::SRenderFeedback CRenderer::renderLock(const CSessionLockSurface& surf
+     glGetIntegerv(GL_DRAW_FRAMEBUFFER_BINDING, &fb);
+     pushFb(fb);
+
+-    glClearColor(0.0, 0.0, 0.0, 0.0);
++    const bool  COMPOSITORFADE = surf.hyprlandSurface != nullptr;
++    const float PROGRESS       = opacity->value();
++
++    // The compositor alone blends the wallpaper with the live desktop.
++    glClearColor(0.F, 0.F, 0.F, COMPOSITORFADE ? 1.F : 0.F);
+     glClear(GL_COLOR_BUFFER_BIT);
+
+     glEnable(GL_BLEND);
+     glBlendFunc(GL_ONE, GL_ONE_MINUS_SRC_ALPHA);
+
++    // At the halfway point the surface is opaque and the foreground is still hidden.
++    const float FOREGROUNDOPACITY = COMPOSITORFADE ? easeFadeStage(2.F * PROGRESS - 1.F) : PROGRESS;
++    if (COMPOSITORFADE)
++        surf.hyprlandSurface->sendSetOpacity(wl_fixed_from_double(easeFadeStage(2.F * PROGRESS)));
++
+     SRenderFeedback feedback;
+-    // Surface-wide opacity also fades the compositor's backdrop blur. Render
+-    // widgets at full global opacity to avoid applying the fade twice.
+-    const float WIDGETOPACITY = surf.hyprlandSurface ? 1.F : opacity->value();
+-    if (surf.hyprlandSurface)
+-        surf.hyprlandSurface->sendSetOpacity(wl_fixed_from_double(std::clamp(opacity->value(), 0.F, 1.F)));
+-
+-    // render widgets
+-    const auto WIDGETS = getOrCreateWidgetsFor(surf);
++    const auto      WIDGETS = getOrCreateWidgetsFor(surf);
+     for (auto& w : WIDGETS) {
+-        feedback.needsFrame = w->draw({WIDGETOPACITY}) || feedback.needsFrame;
++        if (COMPOSITORFADE && dynamic_cast<const CBackground*>(w.get()))
++            feedback.needsFrame = w->draw({1.F}) || feedback.needsFrame;
++        else if (!COMPOSITORFADE || FOREGROUNDOPACITY > 0.F)
++            feedback.needsFrame = w->draw({FOREGROUNDOPACITY}) || feedback.needsFrame;
+     }
+
+     glDisable(GL_BLEND);

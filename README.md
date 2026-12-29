@@ -54,6 +54,11 @@ works. For tap-to-suspend and hold-to-shut-down, install
 using the button, check that `systemd-inhibit --list` shows Hypridle with a
 `sleep` delay inhibitor.
 
+For an optional lock screen that fades the wallpaper and controls separately,
+run `bash arch/hypr/staged-fade/build.sh` with CMake and hyprwayland-scanner
+installed. It prints a command to try the build without changing normal lock
+or suspend behavior.
+
 To check the linked config without launching or reloading the desktop:
 
 ```bash
