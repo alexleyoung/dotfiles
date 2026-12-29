@@ -58,6 +58,9 @@ hl.config({
     background_color = "rgb(000000)", focus_on_activate = true,
     anr_missed_pings = 3, on_focus_under_fullscreen = 1, initial_workspace_tracking = 0,
     vrr = 0, key_press_enables_dpms = true, mouse_move_enables_dpms = true,
+    session_lock_xray = true,
+    -- Limit desktop exposure if the lock surface fails to appear during the fade.
+    lockdead_screen_delay = 250,
     bell_sound = "none",
   },
   render = { cm_auto_hdr = 0 },
