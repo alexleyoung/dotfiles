@@ -22,7 +22,7 @@ config=$(realpath -m -- "$config")
 
 files=(
   hypr/{hyprland,desktop,bindings,apps,artemis,workspace_restore}.lua
-  hypr/{hyprlock,hypridle}.conf hypr/artemis-wallpaper.jpg
+  hypr/{hyprlock,hypridle}.conf hypr/lock.sh hypr/staged-fade/hyprlock.conf hypr/artemis-wallpaper.jpg
   quickshell/{BatteryPanel,BatteryRateChart,BatteryRateHistory,BluetoothPanel,GlassColors,GlassSurface,GlassToolTip}.qml
   quickshell/{HiddenTray,NetworkPanel,Notifications,Separator,Spotlight,StatusAction,StatusIndicators}.qml
   quickshell/{StatusPopover,StatusSymbol,VolumePanel,shell}.qml
@@ -37,7 +37,7 @@ source_path() {
 }
 
 # The theme renderer also needs real directories for its local outputs.
-for dir in "$config" "$config"/{hypr,quickshell,quickshell/volumecontrols,quickshell/theme,fuzzel}; do
+for dir in "$config" "$config"/{hypr,hypr/staged-fade,quickshell,quickshell/volumecontrols,quickshell/theme,fuzzel}; do
   if [[ -L $dir || ( -e $dir && ! -d $dir ) ]]; then
     fail "not a real directory: $dir"
   fi

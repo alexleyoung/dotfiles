@@ -100,8 +100,15 @@ return function(nested)
   end
   command("SUPER + Print", "Copy picked color", "hyprpicker -a")
   command("SUPER + CTRL + S", "Suspend", "systemctl suspend")
-  command("SUPER + CTRL + L", "Lock", "hyprlock")
-  command("SUPER + CTRL + Q", "Lock", "hyprlock")
+  local lock = [[
+    launcher="${XDG_CONFIG_HOME:-${HOME}/.config}/hypr/lock.sh"
+    if [ -x "${launcher}" ]; then exec "${launcher}"; fi
+    pgrep -u "$(id -u)" -x hyprlock >/dev/null && exit 0
+    [ -n "${XDG_CONFIG_HOME-}" ] || unset XDG_CONFIG_HOME
+    exec /usr/bin/hyprlock
+  ]]
+  command("SUPER + CTRL + L", "Lock", lock)
+  command("SUPER + CTRL + Q", "Lock", lock)
 
   for _, media in ipairs({
     { "XF86AudioRaiseVolume", "Volume up", "wpctl set-volume -l 1 @DEFAULT_AUDIO_SINK@ 5%+", true },

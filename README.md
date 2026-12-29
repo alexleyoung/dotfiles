@@ -54,10 +54,25 @@ works. For tap-to-suspend and hold-to-shut-down, install
 using the button, check that `systemd-inhibit --list` shows Hypridle with a
 `sleep` delay inhibitor.
 
-For an optional lock screen that fades the wallpaper and controls separately,
-run `bash arch/hypr/staged-fade/build.sh` with CMake and hyprwayland-scanner
-installed. It prints a command to try the build without changing normal lock
-or suspend behavior.
+Both keyboard lock shortcuts and Hypridle use the launcher installed by
+`./arch/link.sh`. It selects the staged fade only with stock Hyprlock v0.9.8,
+the matching local build, and both configs in place. Otherwise it uses
+`/usr/bin/hyprlock`. Both lockers use the normal password and fingerprint
+settings.
+
+If the staged binary is already installed, just rerun `./arch/link.sh` and
+reload Hyprland and restart Hypridle so that both read their updated configs.
+To install or rebuild the binary, run `bash arch/hypr/staged-fade/build.sh`
+with CMake, hyprwayland-scanner, and Hyprlock's build dependencies installed.
+Use the path printed as `Trial binary` in place of `/path/to/build/hyprlock`:
+
+```bash
+staged="$HOME/.local/lib/hyprlock-staged/hyprlock"
+install -Dm755 /path/to/build/hyprlock "$staged.new" && mv -fT -- "$staged.new" "$staged"
+```
+
+Then run `./arch/link.sh` if needed. To revert to the stock locker, move the
+local binary aside; the next lock uses stock without a config reload.
 
 To check the linked config without launching or reloading the desktop:
 
